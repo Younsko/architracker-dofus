@@ -1,72 +1,38 @@
 # ArchiTracker 🎯
 
+**[architracker.netlify.app](https://architracker.netlify.app)**
+
 Tracker pour suivre votre progression sur la quête **L'Éternelle Moisson** vers le **Dofus Ocre**.
 
-![ArchiTracker Logo](public/logo.png)
+## À propos
+
+ArchiTracker permet de cocher les 286 archimonstres nécessaires à l'obtention du Dofus Ocre. La progression est sauvegardée automatiquement dans votre navigateur.
 
 ## Fonctionnalités
 
-- ✅ **286 archimonstres** officiels dans l'ordre de la quête
-- 🎯 **Filtrage par étape** (20-34) - cliquez sur une étape pour afficher ses archimonstres
-- 🔍 **Recherche** instantanée par nom
-- 📊 **Progression** globale et par étape
-- 💾 **Sauvegarde automatique** dans le navigateur (localStorage)
-- 🌙 **Design sombre** premium
+- **286 archimonstres** dans l'ordre officiel de la quête (étapes 20-34)
+- **Filtrage par étape** - cliquez sur un numéro pour voir ses archimonstres
+- **Recherche** par nom
+- **Sauvegarde automatique** (localStorage)
 
-## Installation
+## Sources des données
 
-```bash
-# Cloner le projet
-git clone <url-du-repo>
-cd dofus-archimonstre-tracker
-
-# Installer les dépendances
-npm install
-
-# Lancer en dev
-npm run dev
+### Images
+Les images des monstres proviennent de **[DofusDB](https://dofusdb.fr/)** via leur API publique :
+```
+https://api.dofusdb.fr/img/monsters/{id}.png
 ```
 
-Ouvrir http://localhost:5173/
-
-## Utilisation
-
-1. **Marquer un archimonstre** : Cliquez sur sa carte pour le marquer comme capturé
-2. **Filtrer par étape** : Cliquez sur un numéro d'étape (20-34) pour voir uniquement ses archimonstres
-3. **Rechercher** : Tapez le nom d'un archimonstre dans la barre de recherche
-4. **Filtrer par statut** : Utilisez les boutons "Tous", "Possédés", "Manquants"
-5. **Réinitialiser** : Cliquez sur "Réinitialiser" pour effacer toute la progression
-
-## Structure de la quête
-
-| Étapes | Contenu |
-|--------|---------|
-| 1-16 | Monstres normaux |
-| 17-19 | Boss de donjons |
-| **20-34** | **286 Archimonstres** |
-| 35 | Kralamoure Géant |
+### Liste des archimonstres
+La liste des 286 archimonstres et leur ordre par étape provient de la quête officielle "L'Éternelle Moisson" du jeu Dofus.
 
 ## Technologies
 
-- [Vite](https://vitejs.dev/) - Build tool
-- Vanilla JS/HTML/CSS
-- [DofusDB](https://dofusdb.fr/) - Images des monstres
+- Vite + Vanilla JS
+- CSS custom (design sombre)
+- localStorage pour la persistence
 
-## Structure du projet
+## Crédits
 
-```
-├── index.html          # Page principale
-├── main.js             # Logique de l'application
-├── data/
-│   ├── archimonstres.js  # Liste des 286 archimonstres
-│   └── storage.js        # Gestion localStorage
-├── styles/
-│   ├── tokens.css        # Variables CSS
-│   └── main.css          # Styles
-└── public/
-    └── logo.png          # Logo ArchiTracker
-```
-
-## Licence
-
-MIT
+- **Ankama** - Dofus, les archimonstres et la quête de l'Ocre
+- **DofusDB** - API et images des monstres
