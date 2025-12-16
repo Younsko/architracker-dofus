@@ -1,0 +1,17 @@
+{
+  "name": "dofus-archimonstre-tracker",
+  "version": "1.0.0",
+  "description": "Tracker d'Archimonstres pour Dofus - Quête Dofus Ocre",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "keywords": ["dofus", "archimonstre", "tracker", "ocre"],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "vite": "^5"
+  }
+}
