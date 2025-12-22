@@ -1,14 +1,28 @@
 // Main Application - ArchiTracker
 import './styles/main.css';
-import { ARCHIMONSTRES, TOTAL_ARCHIMONSTRES, STEP_INFO } from './data/archimonstres.js';
-import { getOwnedIds, toggleOwned, resetAll } from './data/storage.js';
+import { ALL_DATA, SERVERS, TOTAL_STEPS } from './data/monsters.js';
+import { getOwnedIds, toggleOwned, resetAll, exportToJson, importFromJson, syncWithCloud, pushToCloud } from './data/storage.js';
+import { signIn, signUp, signOut, onAuthStateChange, getCurrentUser } from './data/auth.js';
+import { setupAuthComponent } from './components/Auth.js';
+import { setupExchangeComponent } from './components/Exchange.js';
+
+// Consolidate all monsters for tracking
+const ALL_MONSTERS = [...(ALL_DATA || [])];
+const TOTAL_COUNT = ALL_MONSTERS.length;
+
+
 
 // State
 let state = {
   owned: getOwnedIds(),
   search: '',
   status: 'all',
-  selectedStep: null
+  type: 'all',
+  selectedStep: null,
+
+  currentTab: 'list',
+  user: null,
+  server: localStorage.getItem('dofus_server') || ''
 };
 
 // DOM Elements
@@ -24,14 +38,106 @@ const modalConfirm = document.getElementById('modalConfirm');
 const progressCount = document.getElementById('progressCount');
 const progressFill = document.getElementById('progressFill');
 
+// New Elements
+const btnExport = document.getElementById('btnExport');
+const btnImport = document.getElementById('btnImport');
+const btnAccount = document.getElementById('btnAccount');
+const authModal = document.getElementById('authModal');
+const authClose = document.getElementById('authClose');
+const filterType = document.getElementById('filterType');
+
+const serverSelect = document.getElementById('serverSelect');
+const tabButtons = document.querySelectorAll('.tab-btn');
+const listView = document.getElementById('listView');
+const exchangeView = document.getElementById('exchangeView');
+const myOffersEl = document.getElementById('exchangeOffers');
+const globalOffersEl = document.getElementById('globalOffers');
+
+let authComp, exchangeComp;
+
 // Initialize
 function init() {
+  populateFilters();
   bindEvents();
+  setupAuth();
+  renderQuestSteps();
   render();
   updateProgress();
-  updateQuestStepsUI();
-  // Mark body as loaded
   document.body.classList.add('loaded');
+}
+
+function setupAuth() {
+  authComp = setupAuthComponent(state, {
+    btnAccount,
+    authModal,
+    authClose,
+    authForms: document.getElementById('authForms'),
+    authTitle: document.getElementById('authTitle')
+  });
+
+  exchangeComp = setupExchangeComponent(state, {
+    exchangeView,
+    myOffersEl,
+    globalOffersEl,
+    serverSelect,
+    tradeModal: document.getElementById('tradeModal'),
+    tradeForm: document.getElementById('tradeForm'),
+    tradeClose: document.getElementById('tradeClose'),
+    tradeMonsterSelect: document.getElementById('tradeMonster'),
+    btnAddOffer: document.getElementById('btnAddOffer')
+  }, ALL_MONSTERS);
+
+  serverSelect.addEventListener('change', (e) => {
+    state.server = e.target.value;
+    localStorage.setItem('dofus_server', state.server);
+    if (state.currentTab === 'exchange') exchangeComp.renderExchange();
+  });
+
+  onAuthStateChange(async (event, user) => {
+    state.user = user;
+    if (user) {
+      btnAccount.textContent = 'Déconnexion';
+      state.owned = await syncWithCloud(user);
+      render();
+      updateProgress();
+      renderQuestSteps();
+    } else {
+      btnAccount.textContent = 'Mon Compte';
+    }
+    authComp.renderAuthForms();
+    if (state.currentTab === 'exchange') exchangeComp.renderExchange();
+  });
+}
+
+function populateFilters() {
+
+  if (serverSelect) {
+    serverSelect.innerHTML = '<option value="">Sélectionner un serveur</option>' +
+      SERVERS.map(s => `<option value="${s}" ${state.server === s ? 'selected' : ''}>${s}</option>`).join('');
+  }
+}
+
+function renderQuestSteps() {
+  if (!questStepsEl) return;
+  let html = '';
+  for (let i = 1; i <= TOTAL_STEPS; i++) {
+    const stepMonsters = ALL_MONSTERS.filter(m => m.step === i);
+    const ownedInStep = stepMonsters.filter(m => state.owned.has(m.id)).length;
+    const totalInStep = stepMonsters.length;
+
+    let statusClass = '';
+    if (ownedInStep === totalInStep && totalInStep > 0) statusClass = 'complete';
+    else if (ownedInStep > 0) statusClass = 'partial';
+    if (state.selectedStep === i) statusClass += ' active';
+
+    html += `
+      <div class="quest-step ${statusClass}" data-step="${i}">
+        <span>${i}</span>
+        <small>${ownedInStep}/${totalInStep}</small>
+      </div>
+    `;
+  }
+  questStepsEl.innerHTML = html;
 }
 
 // Bind events
@@ -56,63 +162,84 @@ function bindEvents() {
     render();
   });
 
-  if (questStepsEl) {
-    questStepsEl.addEventListener('click', (e) => {
-      const stepEl = e.target.closest('.quest-step[data-step]');
-      if (!stepEl) return;
-      const step = parseInt(stepEl.dataset.step);
-      state.selectedStep = state.selectedStep === step ? null : step;
-      updateQuestStepsUI();
-      render();
-    });
-  }
-
-  btnReset.addEventListener('click', () => modalOverlay.classList.add('active'));
-  modalCancel.addEventListener('click', () => modalOverlay.classList.remove('active'));
-  modalOverlay.addEventListener('click', (e) => {
-    if (e.target === modalOverlay) modalOverlay.classList.remove('active');
+  filterType.addEventListener('change', (e) => {
+    state.type = e.target.value;
+    render();
   });
+
+
+
+  questStepsEl.addEventListener('click', (e) => {
+    const stepEl = e.target.closest('.quest-step');
+    if (!stepEl) return;
+    const step = parseInt(stepEl.dataset.step);
+    state.selectedStep = state.selectedStep === step ? null : step;
+    renderQuestSteps();
+    render();
+  });
+
+  // Tab switching
+  tabButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      tabButtons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.currentTab = btn.dataset.tab;
+      if (state.currentTab === 'list') {
+        listView.classList.remove('hidden');
+        exchangeView.classList.add('hidden');
+      } else {
+        listView.classList.add('hidden');
+        exchangeView.classList.remove('hidden');
+        exchangeComp.renderExchange();
+      }
+    });
+  });
+
+  // Export/Import
+  btnExport.addEventListener('click', exportToJson);
+  btnImport.addEventListener('click', () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    input.onchange = (e) => {
+      const file = e.target.files[0];
+      const reader = new FileReader();
+      reader.onload = (re) => {
+        try {
+          state.owned = importFromJson(re.target.result);
+          render();
+          updateProgress();
+          renderQuestSteps();
+          alert('Import réussi !');
+        } catch (err) {
+          alert('Erreur lors de l\'import');
+        }
+      };
+      reader.readAsText(file);
+    };
+    input.click();
+  });
+
+  // Auth
+  btnAccount.addEventListener('click', () => authModal.classList.add('active'));
+  authClose.addEventListener('click', () => authModal.classList.remove('active'));
+
+  // Reset
+  btnReset.addEventListener('click', () => modalOverlay.classList.add('active'));
   modalConfirm.addEventListener('click', () => {
     state.owned = resetAll();
     modalOverlay.classList.remove('active');
     render();
     updateProgress();
-    updateQuestStepsUI();
+    renderQuestSteps();
   });
 }
 
-// Update quest steps UI
-function updateQuestStepsUI() {
-  if (!questStepsEl) return;
-
-  questStepsEl.querySelectorAll('.quest-step[data-step]').forEach(stepEl => {
-    const step = parseInt(stepEl.dataset.step);
-
-    // Get archimonstres for this step using step property
-    const stepArchis = ARCHIMONSTRES.filter(a => a.step === step);
-    const ownedCount = stepArchis.filter(a => state.owned.has(a.id)).length;
-    const total = stepArchis.length;
-
-    stepEl.classList.remove('active', 'complete', 'partial');
-    if (state.selectedStep === step) stepEl.classList.add('active');
-    if (ownedCount === total && total > 0) stepEl.classList.add('complete');
-    else if (ownedCount > 0) stepEl.classList.add('partial');
-
-    const small = stepEl.querySelector('small');
-    if (small) small.textContent = `${ownedCount}/${total}`;
-  });
-}
-
-// Filter archimonstres
+// Filter logic
 function getFiltered() {
-  let filtered = ARCHIMONSTRES;
-
-  // Filter by step
-  if (state.selectedStep !== null) {
-    filtered = ARCHIMONSTRES.filter(a => a.step === state.selectedStep);
-  }
-
-  return filtered.filter(m => {
+  return ALL_MONSTERS.filter(m => {
+    if (state.selectedStep && m.step !== state.selectedStep) return false;
+    if (state.type !== 'all' && m.type !== state.type) return false;
     if (state.search && !m.name.toLowerCase().includes(state.search)) return false;
     const isOwned = state.owned.has(m.id);
     if (state.status === 'owned' && !isOwned) return false;
@@ -121,61 +248,50 @@ function getFiltered() {
   });
 }
 
-// Create card
-function createCard(monster) {
-  const isOwned = state.owned.has(monster.id);
-  return `
-    <article class="card ${isOwned ? 'owned' : ''}" data-id="${monster.id}">
-      <div class="card__image-wrapper">
-        <img class="card__image" src="${monster.img}" alt="${monster.name}" loading="lazy" 
-             onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(monster.name)}&background=12121a&color=d4a853&size=128'">
-        <div class="card__check">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-            <polyline points="20 6 9 17 4 12"/>
-          </svg>
-        </div>
-      </div>
-      <div class="card__content">
-        <h3 class="card__name" title="${monster.name}">${monster.name}</h3>
-        <span class="card__step">Étape ${monster.step}</span>
-      </div>
-    </article>`;
-}
-
 // Render grid
 function render() {
   const filtered = getFiltered();
   if (filtered.length === 0) {
-    grid.innerHTML = `<div class="grid--empty">
-          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-          </svg>
-          <p>Aucun archimonstre trouvé</p>
-        </div>`;
-    grid.className = 'grid grid--empty';
+    grid.innerHTML = '<div class="grid--empty"><p>Aucun résultat</p></div>';
     return;
   }
-  grid.className = 'grid';
-  grid.innerHTML = filtered.map(createCard).join('');
+  grid.innerHTML = filtered.map(m => `
+    <article class="card ${state.owned.has(m.id) ? 'owned' : ''} card--${m.type}" data-id="${m.id}">
+      <div class="card__image-wrapper">
+${m.img ? `<img class="card__image" src="${m.img}" alt="${m.name}" onerror="this.src='/assets/placeholder.png'" loading="lazy">` : `<div class="card__image placeholder"><span>${m.name.substring(0, 2).toUpperCase()}</span></div>`}
+        <div class="card__type-badge">${m.type.toUpperCase()}</div>
+      </div>
+      <div class="card__check">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+      </div>
+      <div class="card__content">
+        <h3 class="card__name" title="${m.name}">${m.name}</h3>
+        <span class="card__step">Étape ${m.step}</span>
+      </div>
+    </article>
+  `).join('');
+
   grid.querySelectorAll('.card').forEach(card => {
     card.addEventListener('click', () => {
       const id = parseInt(card.dataset.id);
       state.owned = toggleOwned(id);
       card.classList.toggle('owned');
       updateProgress();
-      updateQuestStepsUI();
+      renderQuestSteps();
+      if (state.user) pushToCloud(state.user, state.owned);
     });
   });
 }
 
-// Update progress
+// Auth and Exchange rendering logic moved to components
+
 function updateProgress() {
-  const total = TOTAL_ARCHIMONSTRES;
   const owned = state.owned.size;
-  const pct = total > 0 ? (owned / total) * 100 : 0;
-  progressCount.textContent = `${owned} / ${total}`;
+  const pct = TOTAL_COUNT > 0 ? (owned / TOTAL_COUNT) * 100 : 0;
+  progressCount.textContent = `${owned} / ${TOTAL_COUNT}`;
   progressFill.style.width = `${pct}%`;
 }
 
-// Start
 init();

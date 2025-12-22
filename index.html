@@ -34,6 +34,13 @@
         <img src="/logo.png" alt="ArchiTracker" class="header__logo">
         <h1 class="header__title">Archi<span>Tracker</span></h1>
       </div>
+
+      <div class="header__actions">
+        <button class="btn btn--secondary" id="btnExport">Exporter JSON</button>
+        <button class="btn btn--secondary" id="btnImport">Importer JSON</button>
+        <button class="btn btn--primary" id="btnAccount">Mon Compte</button>
+      </div>
+
       <div class="progress">
         <span class="progress__text">
           <span class="progress__count" id="progressCount">0 / 286</span> capturés
@@ -50,36 +57,8 @@
     <div class="container">
       <h2 class="quest-steps__title">Quête de l'Éternelle Moisson</h2>
       <div class="quest-steps__grid" id="questSteps">
-        <!-- Steps 1-19: Before Archimonstres -->
-        <div class="quest-step quest-step--info">
-          <span class="quest-step__number">1-16</span>
-          <span class="quest-step__label">Monstres normaux</span>
-        </div>
-        <div class="quest-step quest-step--info">
-          <span class="quest-step__number">17-19</span>
-          <span class="quest-step__label">Boss de donjons</span>
-        </div>
-        <!-- Steps 20-34: Archimonstres -->
-        <div class="quest-step" data-step="20"><span>20</span><small>20 archis</small></div>
-        <div class="quest-step" data-step="21"><span>21</span><small>20 archis</small></div>
-        <div class="quest-step" data-step="22"><span>22</span><small>20 archis</small></div>
-        <div class="quest-step" data-step="23"><span>23</span><small>20 archis</small></div>
-        <div class="quest-step" data-step="24"><span>24</span><small>20 archis</small></div>
-        <div class="quest-step" data-step="25"><span>25</span><small>20 archis</small></div>
-        <div class="quest-step" data-step="26"><span>26</span><small>20 archis</small></div>
-        <div class="quest-step" data-step="27"><span>27</span><small>20 archis</small></div>
-        <div class="quest-step" data-step="28"><span>28</span><small>20 archis</small></div>
-        <div class="quest-step" data-step="29"><span>29</span><small>20 archis</small></div>
-        <div class="quest-step" data-step="30"><span>30</span><small>20 archis</small></div>
-        <div class="quest-step" data-step="31"><span>31</span><small>20 archis</small></div>
-        <div class="quest-step" data-step="32"><span>32</span><small>20 archis</small></div>
-        <div class="quest-step" data-step="33"><span>33</span><small>20 archis</small></div>
-        <div class="quest-step" data-step="34"><span>34</span><small>6 archis</small></div>
-        <!-- Step 35: Final -->
-        <div class="quest-step quest-step--final">
-          <span class="quest-step__number">35</span>
-          <span class="quest-step__label">Kralamoure Géant</span>
-        </div>
+        <!-- Replaced by dynamic steps in main.js -->
+        <p class="loading">Chargement des étapes...</p>
       </div>
     </div>
   </section>
@@ -94,18 +73,19 @@
           <circle cx="11" cy="11" r="8" />
           <path d="m21 21-4.3-4.3" />
         </svg>
-        <input type="text" class="search__input" id="searchInput" placeholder="Rechercher un archimonstre...">
+        <input type="text" class="search__input" id="searchInput" placeholder="Rechercher un monstre...">
         <button class="search__clear" id="searchClear" type="button">×</button>
       </div>
 
       <!-- Filters -->
       <div class="filters">
-        <select class="filter-select" id="filterZone" style="display:none">
-          <option value="">Toutes les zones</option>
+        <select class="filter-select" id="filterType">
+          <option value="all">Tous les types</option>
+          <option value="normal">Normal</option>
+          <option value="boss">Boss</option>
+          <option value="archi">Archimonstre</option>
         </select>
-        <select class="filter-select" id="filterFamily" style="display:none">
-          <option value="">Toutes les familles</option>
-        </select>
+
         <div class="status-pills" id="statusPills">
           <button class="status-pill active" data-status="all">Tous</button>
           <button class="status-pill" data-status="owned">Possédés</button>
@@ -118,22 +98,104 @@
     </div>
   </section>
 
-  <!-- Main Grid -->
-  <main class="main">
+  <!-- Tabs -->
+  <div class="container">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="list">Liste des monstres</button>
+      <button class="tab-btn" data-tab="exchange">Échanges / Wishlist</button>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="main" id="listView">
     <div class="container">
       <div class="grid" id="grid"></div>
     </div>
   </main>
 
+  <!-- Exchange View (Hidden by default) -->
+  <section class="exchange hidden" id="exchangeView">
+    <div class="container">
+      <div class="exchange__header">
+        <div class="server-choice">
+          <label for="serverSelect">Votre serveur :</label>
+          <select id="serverSelect" class="filter-select">
+            <option value="">Sélectionner un serveur</option>
+          </select>
+        </div>
+      </div>
+      <div class="exchange__grid">
+        <div class="exchange__column">
+          <h3>Ma Liste d'Échange</h3>
+          <div id="exchangeOffers" class="exchange__list">
+            <p class="empty-msg">Aucune offre active</p>
+          </div>
+          <button class="btn btn--primary" id="btnAddOffer">+ Ajouter une offre</button>
+        </div>
+        <div class="exchange__column">
+          <h3>Dernières offres sur le serveur</h3>
+          <div id="globalOffers" class="exchange__list">
+            <p class="empty-msg">Connectez-vous pour voir les offres</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modals -->
+  <!-- Auth Modal -->
+  <div class="modal-overlay" id="authModal">
+    <div class="modal">
+      <h2 class="modal__title" id="authTitle">Mon Compte</h2>
+      <div id="authForms">
+        <!-- Dynamic login/signup form -->
+      </div>
+      <div class="modal__actions">
+        <button class="modal__btn modal__btn--cancel" id="authClose">Fermer</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Reset Modal -->
   <div class="modal-overlay" id="modalOverlay">
     <div class="modal">
       <h2 class="modal__title">Réinitialiser la progression ?</h2>
-      <p class="modal__message">Cette action va décocher tous les archimonstres. Cette action est irréversible.</p>
+      <p class="modal__message">Cette action va décocher tous les éléments. Cette action est irréversible.</p>
       <div class="modal__actions">
         <button class="modal__btn modal__btn--cancel" id="modalCancel">Annuler</button>
         <button class="modal__btn modal__btn--confirm" id="modalConfirm">Confirmer</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Trade Modal -->
+  <div class="modal-overlay" id="tradeModal">
+    <div class="modal">
+      <h2 class="modal__title">Proposer un échange</h2>
+      <form id="tradeForm" class="auth-form">
+        <div class="form-group">
+          <label for="tradeMonster">Archimonstre / Boss</label>
+          <select id="tradeMonster" class="filter-select" style="width: 100%;" required>
+            <!-- Dynamic list -->
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="tradeType">Je possède / Je recherche</label>
+          <select id="tradeType" class="filter-select" style="width: 100%;" required>
+            <option value="have">Je possède (DISPO)</option>
+            <option value="want">Je recherche (WANT)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="tradeContact">Contact (Discord / Nom en jeu)</label>
+          <input type="text" id="tradeContact" class="search__input" style="width: 100%; margin-top: 5px;"
+            placeholder="Ex: Pseudo#1234" required>
+        </div>
+        <div class="modal__actions" style="margin-top: 20px;">
+          <button type="button" class="modal__btn modal__btn--cancel" id="tradeClose">Annuler</button>
+          <button type="submit" class="modal__btn modal__btn--confirm">Publier</button>
+        </div>
+      </form>
     </div>
   </div>
 
