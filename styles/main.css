@@ -41,7 +41,7 @@ html[data-theme="light"] .header {
     width: 48px;
     height: 48px;
     border-radius: var(--radius-lg);
-    object-fit: cover;
+    object-fit: contain;
 }
 
 .header__title {
@@ -1255,6 +1255,11 @@ html.performance-mode .quest-step[data-step]:hover {
     align-items: start;
 }
 
+.profile__grid--single {
+    grid-template-columns: minmax(0, 760px);
+    justify-content: center;
+}
+
 .profile-card,
 .profile-form,
 .profile-directory,
@@ -1358,6 +1363,12 @@ html.performance-mode .quest-step[data-step]:hover {
 
 .profile-toggle input {
     width: auto;
+}
+
+.profile-privacy-note {
+    grid-column: 1 / -1;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
 }
 
 .avatar-picker {

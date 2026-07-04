@@ -6,7 +6,7 @@ export const DEFAULT_PROFILE = {
   contact: '',
   bio: '',
   avatar: 'dofus-ocre',
-  is_public: true
+  is_public: false
 };
 
 export async function getProfile(userId) {
@@ -23,7 +23,7 @@ export async function getProfile(userId) {
 
 export async function saveProfile(user, values) {
   if (!user) return null;
-  const displayName = String(values.display_name || '').trim() || user.email?.split('@')[0] || 'Joueur';
+  const displayName = String(values.display_name || '').trim() || 'Joueur';
   const payload = {
     id: user.id,
     display_name: displayName.slice(0, 32),
@@ -31,7 +31,7 @@ export async function saveProfile(user, values) {
     contact: String(values.contact || '').trim().slice(0, 64),
     bio: String(values.bio || '').trim().slice(0, 180),
     avatar: values.avatar || 'dofus-ocre',
-    is_public: values.is_public !== false,
+    is_public: false,
     updated_at: new Date()
   };
 
@@ -46,15 +46,5 @@ export async function saveProfile(user, values) {
 }
 
 export async function getPublicProfiles(server) {
-  let query = supabase
-    .from('profile_cards')
-    .select('*')
-    .order('updated_at', { ascending: false })
-    .limit(24);
-
-  if (server) query = query.eq('server', server);
-
-  const { data, error } = await query;
-  if (error) return [];
-  return data || [];
+  return [];
 }

@@ -9,7 +9,7 @@ create table profiles (
   contact text,
   bio text,
   avatar text default 'dofus-ocre',
-  is_public boolean default true
+  is_public boolean default false
 );
 
 alter table profiles enable row level security;
@@ -37,7 +37,7 @@ select
   updated_at,
   coalesce(jsonb_array_length(owned_ids), 0) as owned_count
 from profiles
-where is_public = true;
+where false;
 
 grant select on profile_cards to anon, authenticated;
 
