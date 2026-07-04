@@ -121,33 +121,24 @@
   <section class="exchange hidden" id="exchangeView">
     <div class="container">
       <div class="exchange__header">
-        <div class="market-heading">
-          <span class="market-heading__seal">OC</span>
-          <div>
-            <h2>Tableau d'échanges</h2>
-            <p>Offres d'archimonstres et boss par serveur</p>
-          </div>
+        <div class="server-choice">
+          <label for="serverSelect">Serveur actif</label>
+          <select id="serverSelect" class="filter-select">
+            <option value="">Sélectionner un serveur</option>
+          </select>
         </div>
-        <div class="market-controls">
-          <div class="server-choice">
-            <label for="serverSelect">Serveur actif</label>
-            <select id="serverSelect" class="filter-select">
-              <option value="">Sélectionner un serveur</option>
-            </select>
-          </div>
-          <div class="market-filters">
-            <input type="text" id="exchangeSearch" class="search__input market-search" placeholder="Monstre, joueur, contact...">
-            <select id="exchangeTypeFilter" class="filter-select">
-              <option value="all">Toutes les offres</option>
-              <option value="have">Disponibles</option>
-              <option value="want">Recherchées</option>
-            </select>
-            <select id="exchangeSort" class="filter-select">
-              <option value="recent">Dernier actif</option>
-              <option value="oldest">Plus anciennes</option>
-              <option value="monster">Nom du monstre</option>
-            </select>
-          </div>
+        <div class="market-filters">
+          <input type="text" id="exchangeSearch" class="search__input market-search" placeholder="Monstre, joueur, contact...">
+          <select id="exchangeTypeFilter" class="filter-select">
+            <option value="all">Toutes les offres</option>
+            <option value="have">Disponibles</option>
+            <option value="want">Recherchées</option>
+          </select>
+          <select id="exchangeSort" class="filter-select">
+            <option value="recent">Dernier actif</option>
+            <option value="oldest">Plus anciennes</option>
+            <option value="monster">Nom du monstre</option>
+          </select>
         </div>
       </div>
       <div class="exchange__grid">
