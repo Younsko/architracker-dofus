@@ -19,6 +19,16 @@ function formatTradeDate(value) {
     }).format(new Date(value));
 }
 
+function formatType(type) {
+    return type === 'have'
+        ? { label: 'Disponible', className: 'trade-label--have' }
+        : { label: 'Recherche', className: 'trade-label--want' };
+}
+
+function avatarInitials(name) {
+    return String(name || 'JR').slice(0, 2).toUpperCase();
+}
+
 export function setupExchangeComponent(state, elements, allMonsters) {
     const {
         exchangeView, myOffersEl, globalOffersEl, serverSelect,
@@ -130,34 +140,77 @@ export function setupExchangeComponent(state, elements, allMonsters) {
         });
     }
 
-    function renderTradeItem(trade, isOwner = false, profileMap = new Map()) {
+    function renderTradeRow(trade, isOwner, profileMap) {
         const monster = getMonster(trade.monster_id);
-        const typeLabel = trade.offer_type === 'have' ? 'DISPO' : 'WANT';
-        const typeClass = trade.offer_type === 'have' ? 'trade-label--have' : 'trade-label--want';
         const profile = profileMap.get(trade.user_id);
         const playerName = profile?.display_name || trade.contact || 'Joueur';
         const playerContact = trade.contact || profile?.contact || 'Pas de contact';
+        const type = formatType(trade.offer_type);
 
         return `
-            <div class="trade-item">
-                ${monster?.img
-                    ? `<img src="${monster.img}" alt="${escapeHtml(monster.name)}" width="56" height="56" loading="lazy" decoding="async">`
-                    : '<div class="trade-item__placeholder"></div>'}
-                <div class="trade-item__info">
-                    <div class="trade-item__topline">
-                        <strong>${escapeHtml(monster?.name || 'Inconnu')}</strong>
-                        ${renderServerBadge(trade.server, { compact: true })}
-                    </div>
-                    <div class="trade-item__meta">
-                        <span>${escapeHtml(playerName)}</span>
-                        <span>${escapeHtml(playerContact)}</span>
-                        <small>${formatTradeDate(trade.created_at)}</small>
-                    </div>
-                </div>
-                <div class="trade-item__actions">
-                    <span class="trade-label ${typeClass}">${typeLabel}</span>
-                    ${isOwner ? `<button class="btn-delete" data-id="${trade.id}" title="Supprimer">×</button>` : ''}
-                </div>
+            <tr class="trade-row">
+                <td class="trade-cell trade-cell--server" data-label="Serveur">
+                    ${renderServerBadge(trade.server, { compact: true })}
+                </td>
+                <td class="trade-cell trade-cell--player" data-label="Joueur">
+                    <span class="trade-person">
+                        <span class="mini-avatar avatar-token--${escapeHtml(profile?.avatar || 'merchant')}">${escapeHtml(avatarInitials(playerName))}</span>
+                        <span>
+                            <strong>${escapeHtml(playerName)}</strong>
+                            <small>${profile?.owned_count ?? '-'} captures</small>
+                        </span>
+                    </span>
+                </td>
+                <td class="trade-cell trade-cell--monster" data-label="Monstre">
+                    <span class="trade-monster">
+                        ${monster?.img
+                            ? `<img src="${monster.img}" alt="${escapeHtml(monster.name)}" width="48" height="48" loading="lazy" decoding="async">`
+                            : '<span class="trade-item__placeholder"></span>'}
+                        <span>
+                            <strong>${escapeHtml(monster?.name || 'Inconnu')}</strong>
+                            <small>${escapeHtml(monster?.type || 'type inconnu')}</small>
+                        </span>
+                    </span>
+                </td>
+                <td class="trade-cell trade-cell--type" data-label="Type">
+                    <span class="trade-label ${type.className}">${type.label}</span>
+                </td>
+                <td class="trade-cell trade-cell--contact" data-label="Contact">
+                    ${escapeHtml(playerContact)}
+                </td>
+                <td class="trade-cell trade-cell--activity" data-label="Activité">
+                    ${formatTradeDate(trade.created_at)}
+                </td>
+                <td class="trade-cell trade-cell--actions" data-label="Actions">
+                    ${isOwner ? `<button class="btn-delete" data-id="${trade.id}" title="Supprimer">×</button>` : '<span class="trade-muted">-</span>'}
+                </td>
+            </tr>
+        `;
+    }
+
+    function renderTradeTable(trades, isOwner, profileMap) {
+        if (!trades.length) {
+            return `<p class="empty-msg">${isOwner ? 'Aucune offre postée' : 'Aucune offre sur ce serveur'}</p>`;
+        }
+
+        return `
+            <div class="trade-table-shell">
+                <table class="trade-table">
+                    <thead>
+                        <tr>
+                            <th>Serveur</th>
+                            <th>Joueur</th>
+                            <th>Monstre</th>
+                            <th>Type</th>
+                            <th>Contact</th>
+                            <th>Activité</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${trades.map(trade => renderTradeRow(trade, isOwner, profileMap)).join('')}
+                    </tbody>
+                </table>
             </div>
         `;
     }
@@ -177,9 +230,7 @@ export function setupExchangeComponent(state, elements, allMonsters) {
 
         if (state.user) {
             const myTrades = filterTrades(trades.filter(t => t.user_id === userId));
-            myOffersEl.innerHTML = myTrades.length > 0
-                ? myTrades.map(t => renderTradeItem(t, true, profileMap)).join('')
-                : '<p class="empty-msg">Aucune offre postée</p>';
+            myOffersEl.innerHTML = renderTradeTable(myTrades, true, profileMap);
 
             myOffersEl.querySelectorAll('.btn-delete').forEach(btn => {
                 btn.addEventListener('click', () => deleteTrade(btn.dataset.id));
@@ -194,9 +245,7 @@ export function setupExchangeComponent(state, elements, allMonsters) {
         }
 
         const otherTrades = filterTrades(trades.filter(t => t.user_id !== userId));
-        globalOffersEl.innerHTML = otherTrades.length > 0
-            ? otherTrades.map(t => renderTradeItem(t, false, profileMap)).join('')
-            : '<p class="empty-msg">Aucune offre sur ce serveur</p>';
+        globalOffersEl.innerHTML = renderTradeTable(otherTrades, false, profileMap);
     }
 
     btnAddOffer?.addEventListener('click', () => {
