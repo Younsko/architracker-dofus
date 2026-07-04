@@ -1,4 +1,5 @@
 import { supabase } from '../data/supabase.js';
+import { renderServerBadge } from '../data/serverMeta.js';
 
 function escapeHtml(value) {
     return String(value ?? '')
@@ -55,6 +56,19 @@ export function setupExchangeComponent(state, elements, allMonsters) {
             return [];
         }
         return data || [];
+    }
+
+    async function fetchTradeProfiles(trades) {
+        const ids = [...new Set(trades.map(trade => trade.user_id).filter(Boolean))];
+        if (!ids.length) return new Map();
+
+        const { data, error } = await supabase
+            .from('profile_cards')
+            .select('id, display_name, server, contact, avatar, owned_count, updated_at')
+            .in('id', ids);
+
+        if (error) return new Map();
+        return new Map((data || []).map(profile => [profile.id, profile]));
     }
 
     async function createTrade(monsterId, type, contact) {
@@ -116,20 +130,27 @@ export function setupExchangeComponent(state, elements, allMonsters) {
         });
     }
 
-    function renderTradeItem(trade, isOwner = false) {
+    function renderTradeItem(trade, isOwner = false, profileMap = new Map()) {
         const monster = getMonster(trade.monster_id);
         const typeLabel = trade.offer_type === 'have' ? 'DISPO' : 'WANT';
         const typeClass = trade.offer_type === 'have' ? 'trade-label--have' : 'trade-label--want';
+        const profile = profileMap.get(trade.user_id);
+        const playerName = profile?.display_name || trade.contact || 'Joueur';
+        const playerContact = trade.contact || profile?.contact || 'Pas de contact';
 
         return `
             <div class="trade-item">
                 ${monster?.img
-                    ? `<img src="${monster.img}" alt="${escapeHtml(monster.name)}" width="40" height="40" loading="lazy">`
+                    ? `<img src="${monster.img}" alt="${escapeHtml(monster.name)}" width="56" height="56" loading="lazy" decoding="async">`
                     : '<div class="trade-item__placeholder"></div>'}
                 <div class="trade-item__info">
-                    <strong>${escapeHtml(monster?.name || 'Inconnu')}</strong>
+                    <div class="trade-item__topline">
+                        <strong>${escapeHtml(monster?.name || 'Inconnu')}</strong>
+                        ${renderServerBadge(trade.server, { compact: true })}
+                    </div>
                     <div class="trade-item__meta">
-                        <span>${escapeHtml(trade.contact || 'Pas de contact')}</span>
+                        <span>${escapeHtml(playerName)}</span>
+                        <span>${escapeHtml(playerContact)}</span>
                         <small>${formatTradeDate(trade.created_at)}</small>
                     </div>
                 </div>
@@ -151,12 +172,13 @@ export function setupExchangeComponent(state, elements, allMonsters) {
         }
 
         const trades = await fetchTrades();
+        const profileMap = await fetchTradeProfiles(trades);
         const userId = state.user?.id;
 
         if (state.user) {
             const myTrades = filterTrades(trades.filter(t => t.user_id === userId));
             myOffersEl.innerHTML = myTrades.length > 0
-                ? myTrades.map(t => renderTradeItem(t, true)).join('')
+                ? myTrades.map(t => renderTradeItem(t, true, profileMap)).join('')
                 : '<p class="empty-msg">Aucune offre postée</p>';
 
             myOffersEl.querySelectorAll('.btn-delete').forEach(btn => {
@@ -173,7 +195,7 @@ export function setupExchangeComponent(state, elements, allMonsters) {
 
         const otherTrades = filterTrades(trades.filter(t => t.user_id !== userId));
         globalOffersEl.innerHTML = otherTrades.length > 0
-            ? otherTrades.map(t => renderTradeItem(t, false)).join('')
+            ? otherTrades.map(t => renderTradeItem(t, false, profileMap)).join('')
             : '<p class="empty-msg">Aucune offre sur ce serveur</p>';
     }
 

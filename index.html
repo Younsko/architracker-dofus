@@ -4,46 +4,57 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="ArchiTracker - Suivez votre quête de l'Éternelle Moisson vers le Dofus Ocre">
-  <title>ArchiTracker | Dofus Ocre</title>
+  <meta name="description" content="ArchiTracker aide les joueurs Dofus à suivre la quête de l'Éternelle Moisson, cocher les archimonstres, retrouver les boss et publier des offres d'échange par serveur.">
+  <meta name="keywords" content="Architracker, Dofus Ocre, Éternelle Moisson, archimonstres, Dofus, DofusDB, échange archimonstre, Metamob alternative">
+  <meta name="robots" content="index, follow">
+  <meta property="og:title" content="ArchiTracker - Tracker Dofus Ocre">
+  <meta property="og:description" content="Suivi visuel de l'Éternelle Moisson, marché d'échanges et profils joueurs par serveur Dofus.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="/logo.png">
+  <meta name="twitter:card" content="summary">
+  <title>ArchiTracker | Tracker Dofus Ocre et archimonstres</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="icon" type="image/png" href="/logo.png">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "ArchiTracker",
+      "applicationCategory": "GameApplication",
+      "operatingSystem": "Web",
+      "description": "Tracker communautaire Dofus pour la quête du Dofus Ocre, les archimonstres, les boss et les échanges par serveur."
+    }
+  </script>
   <style>
-    /* Prevent flash of unstyled content */
-    html {
-      background: #08080d;
-    }
-
-    body {
-      opacity: 0;
-      transition: opacity 0.2s;
-    }
-
-    body.loaded {
-      opacity: 1;
-    }
+    html { background: #08080d; }
+    body { opacity: 0; transition: opacity 0.2s; }
+    body.loaded { opacity: 1; }
   </style>
 </head>
 
 <body>
-  <!-- Header -->
   <header class="header">
     <div class="container header__inner">
       <div class="header__brand">
         <img src="/logo.png" alt="ArchiTracker" class="header__logo">
-        <h1 class="header__title">Archi<span>Tracker</span></h1>
+        <div>
+          <h1 class="header__title">Archi<span>Tracker</span></h1>
+          <p class="header__subtitle">Dofus Ocre, archimonstres et échanges</p>
+        </div>
       </div>
 
       <div class="header__actions">
-        <button class="btn btn--secondary" id="btnExport">Exporter JSON</button>
-        <button class="btn btn--secondary" id="btnImport">Importer JSON</button>
-        <button class="btn btn--primary" id="btnAccount">Mon Compte</button>
+        <button class="btn btn--secondary" id="btnTheme" type="button">Mode clair</button>
+        <button class="btn btn--secondary" id="btnPerformance" type="button">Mode fluide</button>
+        <button class="btn btn--secondary" id="btnExport" type="button">Exporter</button>
+        <button class="btn btn--secondary" id="btnImport" type="button">Importer</button>
+        <button class="btn btn--primary" id="btnAccount" type="button">Mon Compte</button>
       </div>
 
       <div class="progress">
         <span class="progress__text">
-          <span class="progress__count" id="progressCount">0 / 286</span> capturés
+          <span class="progress__count" id="progressCount">0 / 636</span> capturés
         </span>
         <div class="progress__bar">
           <div class="progress__fill" id="progressFill" style="width: 0%"></div>
@@ -52,34 +63,29 @@
     </div>
   </header>
 
-  <!-- Quest Steps -->
   <section class="quest-steps">
     <div class="container">
       <h2 class="quest-steps__title">Quête de l'Éternelle Moisson</h2>
       <div class="quest-steps__grid" id="questSteps">
-        <!-- Replaced by dynamic steps in main.js -->
         <p class="loading">Chargement des étapes...</p>
       </div>
     </div>
   </section>
 
-  <!-- Controls -->
   <section class="controls">
     <div class="container controls__inner">
-      <!-- Search -->
       <div class="search">
         <svg class="search__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-          stroke-width="2">
+          stroke-width="2" aria-hidden="true">
           <circle cx="11" cy="11" r="8" />
           <path d="m21 21-4.3-4.3" />
         </svg>
         <input type="text" class="search__input" id="searchInput" placeholder="Rechercher un monstre...">
-        <button class="search__clear" id="searchClear" type="button">×</button>
+        <button class="search__clear" id="searchClear" type="button" aria-label="Effacer la recherche">×</button>
       </div>
 
-      <!-- Filters -->
       <div class="filters">
-        <select class="filter-select" id="filterType">
+        <select class="filter-select" id="filterType" aria-label="Filtrer par type">
           <option value="all">Tous les types</option>
           <option value="normal">Normal</option>
           <option value="boss">Boss</option>
@@ -87,52 +93,49 @@
         </select>
 
         <div class="status-pills" id="statusPills">
-          <button class="status-pill active" data-status="all">Tous</button>
-          <button class="status-pill" data-status="owned">Possédés</button>
-          <button class="status-pill" data-status="missing">Manquants</button>
+          <button class="status-pill active" data-status="all" type="button">Tous</button>
+          <button class="status-pill" data-status="owned" type="button">Possédés</button>
+          <button class="status-pill" data-status="missing" type="button">Manquants</button>
         </div>
       </div>
 
-      <!-- Reset -->
-      <button class="btn-reset" id="btnReset">Réinitialiser</button>
+      <button class="btn-reset" id="btnReset" type="button">Réinitialiser</button>
     </div>
   </section>
 
-  <!-- Tabs -->
   <div class="container">
     <div class="tabs">
-      <button class="tab-btn active" data-tab="list">Liste des monstres</button>
-      <button class="tab-btn" data-tab="exchange">Échanges / Wishlist</button>
-      <button class="tab-btn hidden" data-tab="admin" id="adminTab">Admin</button>
+      <button class="tab-btn active" data-tab="list" type="button">Monstres</button>
+      <button class="tab-btn" data-tab="exchange" type="button">Marché</button>
+      <button class="tab-btn hidden" data-tab="profile" id="profileTab" type="button">Profil</button>
+      <button class="tab-btn hidden" data-tab="admin" id="adminTab" type="button">Admin</button>
     </div>
   </div>
 
-  <!-- Main Content -->
   <main class="main" id="listView">
     <div class="container">
       <div class="grid" id="grid"></div>
     </div>
   </main>
 
-  <!-- Exchange View (Hidden by default) -->
   <section class="exchange hidden" id="exchangeView">
     <div class="container">
       <div class="exchange__header">
         <div class="server-choice">
-          <label for="serverSelect">Votre serveur :</label>
+          <label for="serverSelect">Serveur actif</label>
           <select id="serverSelect" class="filter-select">
             <option value="">Sélectionner un serveur</option>
           </select>
         </div>
         <div class="market-filters">
-          <input type="text" id="exchangeSearch" class="search__input market-search" placeholder="Rechercher une offre...">
+          <input type="text" id="exchangeSearch" class="search__input market-search" placeholder="Monstre, joueur, contact...">
           <select id="exchangeTypeFilter" class="filter-select">
             <option value="all">Toutes les offres</option>
             <option value="have">Disponibles</option>
             <option value="want">Recherchées</option>
           </select>
           <select id="exchangeSort" class="filter-select">
-            <option value="recent">Plus récentes</option>
+            <option value="recent">Dernier actif</option>
             <option value="oldest">Plus anciennes</option>
             <option value="monster">Nom du monstre</option>
           </select>
@@ -140,28 +143,41 @@
       </div>
       <div class="exchange__grid">
         <div class="exchange__column">
-          <h3>Ma Liste d'Échange</h3>
+          <h3>Mes offres</h3>
           <div id="exchangeOffers" class="exchange__list">
             <p class="empty-msg">Aucune offre active</p>
           </div>
-          <button class="btn btn--primary" id="btnAddOffer">+ Ajouter une offre</button>
+          <button class="btn btn--primary" id="btnAddOffer" type="button">Ajouter une offre</button>
         </div>
         <div class="exchange__column">
-          <h3>Dernières offres sur le serveur</h3>
+          <h3>Marché du serveur</h3>
           <div id="globalOffers" class="exchange__list">
-            <p class="empty-msg">Connectez-vous pour voir les offres</p>
+            <p class="empty-msg">Choisis un serveur pour voir les offres</p>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Admin View (Hidden by default) -->
+  <section class="profile hidden" id="profileView">
+    <div class="container profile__grid">
+      <div>
+        <div id="profilePanel"></div>
+        <p class="profile-save-status" id="profileSaveStatus"></p>
+      </div>
+      <aside class="profile-directory">
+        <h2>Joueurs actifs</h2>
+        <p>Profils publics du serveur sélectionné.</p>
+        <div id="publicProfiles" class="player-list"></div>
+      </aside>
+    </div>
+  </section>
+
   <section class="admin hidden" id="adminView">
     <div class="container">
       <div class="admin__header">
         <h2>Dashboard admin</h2>
-        <button class="btn btn--secondary" id="btnRefreshAdmin">Rafraîchir</button>
+        <button class="btn btn--secondary" id="btnRefreshAdmin" type="button">Rafraîchir</button>
       </div>
       <div class="admin__stats" id="adminStats"></div>
       <div class="admin__grid">
@@ -174,63 +190,54 @@
           <div id="adminRecentTrades" class="admin__list"></div>
         </div>
         <div class="admin__panel admin__panel--wide">
-          <h3>Profils</h3>
+          <h3>Profils joueurs</h3>
           <div id="adminProfiles" class="admin__list"></div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Modals -->
-  <!-- Auth Modal -->
   <div class="modal-overlay" id="authModal">
     <div class="modal">
       <h2 class="modal__title" id="authTitle">Mon Compte</h2>
-      <div id="authForms">
-        <!-- Dynamic login/signup form -->
-      </div>
+      <div id="authForms"></div>
       <div class="modal__actions">
-        <button class="modal__btn modal__btn--cancel" id="authClose">Fermer</button>
+        <button class="modal__btn modal__btn--cancel" id="authClose" type="button">Fermer</button>
       </div>
     </div>
   </div>
 
-  <!-- Reset Modal -->
   <div class="modal-overlay" id="modalOverlay">
     <div class="modal">
       <h2 class="modal__title">Réinitialiser la progression ?</h2>
-      <p class="modal__message">Cette action va décocher tous les éléments. Cette action est irréversible.</p>
+      <p class="modal__message">Cette action va décocher tous les éléments.</p>
       <div class="modal__actions">
-        <button class="modal__btn modal__btn--cancel" id="modalCancel">Annuler</button>
-        <button class="modal__btn modal__btn--confirm" id="modalConfirm">Confirmer</button>
+        <button class="modal__btn modal__btn--cancel" id="modalCancel" type="button">Annuler</button>
+        <button class="modal__btn modal__btn--confirm" id="modalConfirm" type="button">Confirmer</button>
       </div>
     </div>
   </div>
 
-  <!-- Trade Modal -->
   <div class="modal-overlay" id="tradeModal">
     <div class="modal">
       <h2 class="modal__title">Proposer un échange</h2>
       <form id="tradeForm" class="auth-form">
         <div class="form-group">
           <label for="tradeMonster">Archimonstre / Boss</label>
-          <select id="tradeMonster" class="filter-select" style="width: 100%;" required>
-            <!-- Dynamic list -->
+          <select id="tradeMonster" class="filter-select" required></select>
+        </div>
+        <div class="form-group">
+          <label for="tradeType">Type d'offre</label>
+          <select id="tradeType" class="filter-select" required>
+            <option value="have">Je possède</option>
+            <option value="want">Je recherche</option>
           </select>
         </div>
         <div class="form-group">
-          <label for="tradeType">Je possède / Je recherche</label>
-          <select id="tradeType" class="filter-select" style="width: 100%;" required>
-            <option value="have">Je possède (DISPO)</option>
-            <option value="want">Je recherche (WANT)</option>
-          </select>
+          <label for="tradeContact">Contact</label>
+          <input type="text" id="tradeContact" class="search__input" placeholder="Discord / pseudo en jeu" required>
         </div>
-        <div class="form-group">
-          <label for="tradeContact">Contact (Discord / Nom en jeu)</label>
-          <input type="text" id="tradeContact" class="search__input" style="width: 100%; margin-top: 5px;"
-            placeholder="Ex: Pseudo#1234" required>
-        </div>
-        <div class="modal__actions" style="margin-top: 20px;">
+        <div class="modal__actions">
           <button type="button" class="modal__btn modal__btn--cancel" id="tradeClose">Annuler</button>
           <button type="submit" class="modal__btn modal__btn--confirm">Publier</button>
         </div>

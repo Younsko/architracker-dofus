@@ -1,4 +1,5 @@
 import { supabase } from '../data/supabase.js';
+import { renderServerBadge } from '../data/serverMeta.js';
 
 const ADMIN_EMAILS = ['hbib6927@gmail.com'];
 
@@ -48,7 +49,7 @@ export function setupAdminComponent(state, elements, allMonsters) {
     async function fetchProfiles() {
         const { data, error } = await supabase
             .from('profiles')
-            .select('id, updated_at, owned_ids')
+            .select('id, updated_at, owned_ids, display_name, server, contact, avatar, bio, is_public')
             .order('updated_at', { ascending: false });
         if (error) throw error;
         return data || [];
@@ -77,7 +78,7 @@ export function setupAdminComponent(state, elements, allMonsters) {
         adminServerStats.innerHTML = rows.length
             ? rows.map(([server, count]) => `
                 <div class="admin-row">
-                    <span>${escapeHtml(server)}</span>
+                    <span>${renderServerBadge(server, { compact: true })}</span>
                     <strong>${count}</strong>
                 </div>
             `).join('')
@@ -101,9 +102,17 @@ export function setupAdminComponent(state, elements, allMonsters) {
         adminProfiles.innerHTML = profiles.length
             ? profiles.map(profile => {
                 const ownedCount = Array.isArray(profile.owned_ids) ? profile.owned_ids.length : 0;
+                const name = profile.display_name || `Joueur ${String(profile.id).slice(0, 8)}`;
                 return `
-                    <div class="admin-row">
-                        <span>${escapeHtml(profile.id)}</span>
+                    <div class="admin-row admin-row--profile">
+                        <span class="admin-player">
+                            <span class="avatar-token avatar-token--${escapeHtml(profile.avatar || 'dofus-ocre')}">${escapeHtml(String(name).slice(0, 2).toUpperCase())}</span>
+                            <span>
+                                <strong>${escapeHtml(name)}</strong>
+                                <small>${escapeHtml(profile.contact || 'Contact non renseigné')}</small>
+                            </span>
+                        </span>
+                        <span>${profile.server ? renderServerBadge(profile.server, { compact: true }) : '<small>Aucun serveur</small>'}</span>
                         <strong>${ownedCount}/${allMonsters.length}</strong>
                         <small>${formatDate(profile.updated_at)}</small>
                     </div>

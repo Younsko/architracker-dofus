@@ -74,7 +74,7 @@ export async function syncWithCloud(user) {
 
     const { data, error } = await supabase
         .from('profiles')
-        .select('owned_ids')
+        .select('owned_ids, display_name')
         .eq('id', user.id)
         .single();
 
@@ -96,7 +96,12 @@ export async function syncWithCloud(user) {
     if (merged.size > cloudIds.length) {
         await supabase
             .from('profiles')
-            .upsert({ id: user.id, owned_ids: [...merged], updated_at: new Date() });
+            .upsert({
+                id: user.id,
+                owned_ids: [...merged],
+                display_name: data?.display_name || user.email?.split('@')[0] || 'Joueur',
+                updated_at: new Date()
+            });
     }
 
     return merged;
@@ -106,5 +111,9 @@ export async function pushToCloud(user, ids) {
     if (!user) return;
     await supabase
         .from('profiles')
-        .upsert({ id: user.id, owned_ids: [...ids], updated_at: new Date() });
+        .upsert({
+            id: user.id,
+            owned_ids: [...ids],
+            updated_at: new Date()
+        });
 }

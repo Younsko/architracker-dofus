@@ -3,7 +3,13 @@
 create table profiles (
   id uuid references auth.users not null primary key,
   updated_at timestamp with time zone,
-  owned_ids jsonb
+  owned_ids jsonb,
+  display_name text,
+  server text,
+  contact text,
+  bio text,
+  avatar text default 'dofus-ocre',
+  is_public boolean default true
 );
 
 alter table profiles enable row level security;
@@ -19,6 +25,21 @@ create policy "Users can update their own profile."
 create policy "Users can select their own profile."
   on profiles for select
   using ( auth.uid() = id );
+
+create view profile_cards as
+select
+  id,
+  display_name,
+  server,
+  contact,
+  bio,
+  avatar,
+  updated_at,
+  coalesce(jsonb_array_length(owned_ids), 0) as owned_count
+from profiles
+where is_public = true;
+
+grant select on profile_cards to anon, authenticated;
 
 
 -- 2. Create table for trades (stores offers)

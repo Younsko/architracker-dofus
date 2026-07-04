@@ -1,5 +1,14 @@
 import { signIn, signUp, signOut } from '../data/auth.js';
 
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 export function setupAuthComponent(state, elements) {
     const { btnAccount, authModal, authClose, authForms, authTitle } = elements;
 
@@ -12,11 +21,11 @@ export function setupAuthComponent(state, elements) {
         if (state.user) {
             authTitle.textContent = 'Mon Compte';
             authForms.innerHTML = `
-            <div class="auth-info" style="text-align: center; color: var(--color-text-primary);">
-                <p style="margin-bottom: 10px;">Connecté en tant que :</p>
-                <p style="font-weight: bold; color: var(--color-accent-primary); margin-bottom: 20px;">${state.user.email}</p>
-                <button id="btnSignOut" class="btn btn--primary" style="width: 100%;">Se déconnecter</button>
-            </div>
+                <div class="auth-info">
+                    <p>Connecté en tant que</p>
+                    <strong>${escapeHtml(state.user.email)}</strong>
+                    <button id="btnSignOut" class="btn btn--primary" type="button">Se déconnecter</button>
+                </div>
             `;
             document.getElementById('btnSignOut').addEventListener('click', async () => {
                 await signOut();
@@ -30,14 +39,12 @@ export function setupAuthComponent(state, elements) {
 
         authForms.innerHTML = `
             <form id="authForm" class="auth-form">
-                <input type="email" id="authEmail" placeholder="Email" required style="width: 100%; padding: 10px; margin-bottom: 10px; background: var(--color-bg-elevated); border: 1px solid var(--color-border); border-radius: 8px; color: white;">
-                <input type="password" id="authPassword" placeholder="Mot de passe" required style="width: 100%; padding: 10px; margin-bottom: 10px; background: var(--color-bg-elevated); border: 1px solid var(--color-border); border-radius: 8px; color: white;">
-                <button type="submit" class="btn btn--primary" style="width: 100%;">${isLogin ? 'Se connecter' : "S'inscrire"}</button>
-                <p style="font-size: 12px; color: var(--color-text-muted); text-align: center; margin-top: 15px;">
-                    ${isLogin ? "Pas de compte ?" : "Déjà un compte ?"} 
-                    <a href="#" id="toggleAuth" style="color: var(--color-accent-primary); text-decoration: none; font-weight: bold;">
-                        ${isLogin ? "S'inscrire" : "Se connecter"}
-                    </a>
+                <input type="email" id="authEmail" placeholder="Email" required>
+                <input type="password" id="authPassword" placeholder="Mot de passe" required>
+                <button type="submit" class="btn btn--primary">${isLogin ? 'Se connecter' : "S'inscrire"}</button>
+                <p class="auth-switch">
+                    ${isLogin ? "Pas de compte ?" : "Déjà un compte ?"}
+                    <a href="#" id="toggleAuth">${isLogin ? "S'inscrire" : "Se connecter"}</a>
                 </p>
             </form>
         `;
@@ -62,11 +69,11 @@ export function setupAuthComponent(state, elements) {
                     await signIn(email, password);
                 } else {
                     await signUp(email, password);
-                    alert('Compte créé ! Vérifiez votre email pour confirmer l\'inscription.');
+                    alert("Compte créé. Vérifie ton email pour confirmer l'inscription.");
                 }
                 authModal.classList.remove('active');
             } catch (err) {
-                alert('Erreur: ' + err.message);
+                alert('Erreur : ' + err.message);
             } finally {
                 btn.disabled = false;
                 btn.textContent = originalText;

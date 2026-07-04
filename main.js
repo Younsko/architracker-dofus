@@ -6,6 +6,7 @@ import { signIn, signUp, signOut, onAuthStateChange, getCurrentUser } from './da
 import { setupAuthComponent } from './components/Auth.js';
 import { setupExchangeComponent } from './components/Exchange.js';
 import { isAdminUser, setupAdminComponent } from './components/Admin.js';
+import { setupProfileComponent } from './components/Profile.js';
 
 // Consolidate all monsters for tracking
 const ALL_MONSTERS = [...(ALL_DATA || [])];
@@ -23,6 +24,9 @@ let state = {
 
   currentTab: 'list',
   user: null,
+  profile: null,
+  theme: localStorage.getItem('architracker_theme') || 'dark',
+  performanceMode: localStorage.getItem('architracker_performance') === 'on',
   server: localStorage.getItem('dofus_server') || ''
 };
 
@@ -43,6 +47,8 @@ const progressFill = document.getElementById('progressFill');
 const btnExport = document.getElementById('btnExport');
 const btnImport = document.getElementById('btnImport');
 const btnAccount = document.getElementById('btnAccount');
+const btnTheme = document.getElementById('btnTheme');
+const btnPerformance = document.getElementById('btnPerformance');
 const authModal = document.getElementById('authModal');
 const authClose = document.getElementById('authClose');
 const filterType = document.getElementById('filterType');
@@ -51,15 +57,19 @@ const serverSelect = document.getElementById('serverSelect');
 const tabButtons = document.querySelectorAll('.tab-btn');
 const listView = document.getElementById('listView');
 const exchangeView = document.getElementById('exchangeView');
+const profileView = document.getElementById('profileView');
 const adminView = document.getElementById('adminView');
 const adminTab = document.getElementById('adminTab');
+const profileTab = document.getElementById('profileTab');
 const myOffersEl = document.getElementById('exchangeOffers');
 const globalOffersEl = document.getElementById('globalOffers');
 
-let authComp, exchangeComp, adminComp;
+let authComp, exchangeComp, profileComp, adminComp;
 
 // Initialize
 function init() {
+  applyTheme();
+  applyPerformanceMode();
   populateFilters();
   bindEvents();
   setupAuth();
@@ -93,6 +103,13 @@ function setupAuth() {
     exchangeSort: document.getElementById('exchangeSort')
   }, ALL_MONSTERS);
 
+  profileComp = setupProfileComponent(state, {
+    profileView,
+    profilePanel: document.getElementById('profilePanel'),
+    publicProfiles: document.getElementById('publicProfiles'),
+    profileSaveStatus: document.getElementById('profileSaveStatus')
+  }, ALL_MONSTERS, SERVERS);
+
   adminComp = setupAdminComponent(state, {
     adminStats: document.getElementById('adminStats'),
     adminServerStats: document.getElementById('adminServerStats'),
@@ -105,6 +122,7 @@ function setupAuth() {
     state.server = e.target.value;
     localStorage.setItem('dofus_server', state.server);
     if (state.currentTab === 'exchange') exchangeComp.renderExchange();
+    if (state.currentTab === 'profile') profileComp.renderPublicProfiles();
   });
 
   onAuthStateChange(async (event, user) => {
@@ -117,12 +135,16 @@ function setupAuth() {
       renderQuestSteps();
     } else {
       btnAccount.textContent = 'Mon Compte';
+      state.profile = null;
     }
     const isAdmin = isAdminUser(user);
     adminTab.classList.toggle('hidden', !isAdmin);
+    profileTab.classList.toggle('hidden', !user);
     if (!isAdmin && state.currentTab === 'admin') switchTab('list');
+    if (!user && state.currentTab === 'profile') switchTab('list');
     authComp.renderAuthForms();
     if (state.currentTab === 'exchange') exchangeComp.renderExchange();
+    if (state.currentTab === 'profile') profileComp.renderProfile();
     if (state.currentTab === 'admin') adminComp.renderAdmin();
   });
 }
@@ -240,19 +262,44 @@ function bindEvents() {
     updateProgress();
     renderQuestSteps();
   });
+
+  btnTheme?.addEventListener('click', () => {
+    state.theme = state.theme === 'light' ? 'dark' : 'light';
+    localStorage.setItem('architracker_theme', state.theme);
+    applyTheme();
+  });
+
+  btnPerformance?.addEventListener('click', () => {
+    state.performanceMode = !state.performanceMode;
+    localStorage.setItem('architracker_performance', state.performanceMode ? 'on' : 'off');
+    applyPerformanceMode();
+  });
+}
+
+function applyTheme() {
+  document.documentElement.dataset.theme = state.theme;
+  if (btnTheme) btnTheme.textContent = state.theme === 'light' ? 'Mode sombre' : 'Mode clair';
+}
+
+function applyPerformanceMode() {
+  document.documentElement.classList.toggle('performance-mode', state.performanceMode);
+  if (btnPerformance) btnPerformance.textContent = state.performanceMode ? 'Mode visuel' : 'Mode fluide';
 }
 
 function switchTab(tabName) {
   if (tabName === 'admin' && !isAdminUser(state.user)) return;
+  if (tabName === 'profile' && !state.user) return;
 
   tabButtons.forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
   state.currentTab = tabName;
 
   listView.classList.toggle('hidden', tabName !== 'list');
   exchangeView.classList.toggle('hidden', tabName !== 'exchange');
+  profileView.classList.toggle('hidden', tabName !== 'profile');
   adminView.classList.toggle('hidden', tabName !== 'admin');
 
   if (tabName === 'exchange') exchangeComp.renderExchange();
+  if (tabName === 'profile') profileComp.renderProfile();
   if (tabName === 'admin') adminComp.renderAdmin();
 }
 
