@@ -7,7 +7,7 @@ import { setupAuthComponent } from './components/Auth.js';
 import { setupExchangeComponent } from './components/Exchange.js';
 import { isAdminUser, setupAdminComponent } from './components/Admin.js';
 import { setupProfileComponent } from './components/Profile.js';
-import { renderServerCard } from './data/serverMeta.js';
+import { getServerGroup, renderServerCard, SERVER_GROUPS } from './data/serverMeta.js';
 
 // Consolidate all monsters for tracking
 const ALL_MONSTERS = [...(ALL_DATA || [])];
@@ -163,7 +163,29 @@ function populateFilters() {
 
 function renderServerCards() {
   if (!serverCards) return;
-  serverCards.innerHTML = SERVERS.map(server => renderServerCard(server, state.server)).join('');
+  const serversByGroup = SERVERS.reduce((groups, server) => {
+    const groupId = getServerGroup(server);
+    groups[groupId] = groups[groupId] || [];
+    groups[groupId].push(server);
+    return groups;
+  }, {});
+
+  serverCards.innerHTML = SERVER_GROUPS.map(group => {
+    const servers = serversByGroup[group.id] || [];
+    if (!servers.length) return '';
+    const countLabel = `${servers.length} serveur${servers.length > 1 ? 's' : ''}`;
+    return `
+      <section class="server-group server-group--${group.id}" aria-label="${group.label}">
+        <div class="server-group__title">
+          <span>${group.label}</span>
+          <small>${countLabel}</small>
+        </div>
+        <div class="server-group__cards">
+          ${servers.map(server => renderServerCard(server, state.server)).join('')}
+        </div>
+      </section>
+    `;
+  }).join('');
 }
 
 function renderQuestSteps() {
@@ -223,6 +245,7 @@ function bindEvents() {
     if (!stepEl) return;
     const step = parseInt(stepEl.dataset.step);
     state.selectedStep = state.selectedStep === step ? null : step;
+    switchTab('list');
     renderQuestSteps();
     render();
   });

@@ -591,11 +591,23 @@ html[data-theme="light"] .header {
     }
 
     .header__brand {
-        justify-content: center;
+        justify-content: flex-start;
+        min-width: 0;
+    }
+
+    .header__brand > div {
+        min-width: 0;
+    }
+
+    .header__subtitle {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .progress {
-        justify-content: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
     }
 
     .progress__bar {
@@ -609,10 +621,19 @@ html[data-theme="light"] .header {
 
     .search {
         max-width: none;
+        min-width: 0;
     }
 
     .filters {
         justify-content: center;
+    }
+
+    .header__actions {
+        flex-wrap: wrap;
+    }
+
+    .header__actions .btn {
+        flex: 1 1 130px;
     }
 }
 
@@ -620,6 +641,10 @@ html[data-theme="light"] .header {
     :root {
         --card-width: 130px;
         --card-gap: 0.75rem;
+    }
+
+    .container {
+        padding: 0 var(--spacing-sm);
     }
 
     .header__title {
@@ -733,9 +758,16 @@ html[data-theme="light"] .header {
     background: var(--color-bg-card);
     border-radius: var(--radius-xl);
     border: 1px solid var(--color-border);
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: stretch;
+    gap: var(--spacing-md);
+}
+
+.exchange__toolbar {
     display: flex;
-    align-items: center;
     justify-content: space-between;
+    align-items: flex-end;
     gap: var(--spacing-md);
     flex-wrap: wrap;
 }
@@ -770,7 +802,14 @@ html.performance-mode .quest-step[data-step]:hover {
 .server-choice {
     display: flex;
     flex-direction: column;
-    gap: var(--spacing-sm);
+    gap: 6px;
+    min-width: 180px;
+}
+
+.server-choice label {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
 }
 
 .server-choice .filter-select {
@@ -788,12 +827,63 @@ html.performance-mode .quest-step[data-step]:hover {
 
 .server-cards {
     display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: var(--spacing-sm);
+    width: 100%;
+}
+
+.server-group {
+    grid-column: span 6;
+    padding: var(--spacing-sm);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg-elevated);
+}
+
+.server-group--mono,
+.server-group--fr {
+    grid-column: span 8;
+}
+
+.server-group--international,
+.server-group--epic {
+    grid-column: span 4;
+}
+
+.server-group--touch {
+    grid-column: span 6;
+}
+
+.server-group__title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+    margin-bottom: 8px;
+    color: var(--color-text-primary);
+}
+
+.server-group__title span {
+    font-size: 12px;
+    font-weight: var(--font-weight-bold);
+    text-transform: uppercase;
+}
+
+.server-group__title small {
+    color: var(--color-text-muted);
+    font-size: 10px;
+    font-weight: var(--font-weight-semibold);
+    text-transform: uppercase;
+}
+
+.server-group__cards {
+    display: grid;
     grid-template-columns: repeat(auto-fit, minmax(156px, 1fr));
     gap: 8px;
-    width: min(760px, 100%);
 }
 
 .server-card {
+    width: 100%;
     min-height: 54px;
     padding: 8px 10px;
     border: 1px solid var(--color-border);
@@ -839,6 +929,14 @@ html.performance-mode .quest-step[data-step]:hover {
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-bold);
     line-height: 1.05;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.server-card__body {
+    min-width: 0;
+    overflow: hidden;
 }
 
 .server-card__body small {
@@ -1146,7 +1244,7 @@ html.performance-mode .quest-step[data-step]:hover {
         grid-template-columns: 1fr;
     }
 
-    .exchange__header,
+    .exchange__toolbar,
     .market-filters {
         align-items: stretch;
         flex-direction: column;
@@ -1154,6 +1252,78 @@ html.performance-mode .quest-step[data-step]:hover {
 
     .market-search {
         width: 100%;
+    }
+
+    .server-group__cards {
+        display: flex;
+        grid-template-columns: none;
+        flex-wrap: nowrap;
+    }
+
+    .server-cards {
+        display: flex;
+        grid-template-columns: none;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding-bottom: 4px;
+        scroll-snap-type: x proximity;
+    }
+
+    .server-group,
+    .server-group--mono,
+    .server-group--fr,
+    .server-group--international,
+    .server-group--epic,
+    .server-group--touch {
+        grid-column: auto;
+        flex: 0 0 auto;
+        width: max-content;
+        max-width: none;
+        scroll-snap-align: start;
+    }
+
+    .server-card {
+        flex: 0 0 156px;
+        width: 156px;
+    }
+
+    .exchange__column {
+        min-width: 0;
+        padding: var(--spacing-md);
+    }
+
+    .trade-item {
+        align-items: flex-start;
+        gap: var(--spacing-sm);
+    }
+
+    .trade-item img {
+        flex: 0 0 48px;
+        width: 48px;
+        height: 48px;
+    }
+
+    .trade-item__placeholder {
+        flex: 0 0 40px;
+    }
+
+    .trade-item__info {
+        min-width: 0;
+    }
+
+    .trade-item__topline {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .trade-item__info strong,
+    .trade-item__meta {
+        overflow-wrap: anywhere;
+    }
+
+    .trade-item__actions {
+        flex-wrap: wrap;
     }
 }
 .card__image.placeholder { display: flex; align-items: center; justify-content: center; background: var(--color-bg-elevated); color: var(--color-text-muted); font-size: 1.5rem; font-weight: bold; border-radius: 8px; }

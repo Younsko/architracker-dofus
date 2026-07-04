@@ -153,6 +153,37 @@ export const SERVER_META = {
   }
 };
 
+export const SERVER_GROUPS = [
+  { id: 'mono', label: 'Monocompte' },
+  { id: 'international', label: 'International' },
+  { id: 'fr', label: 'Francais' },
+  { id: 'epic', label: 'Epique' },
+  { id: 'touch', label: 'Touch' }
+];
+
+const SERVER_GROUP_BY_NAME = {
+  'Draconiros (Mono)': 'mono',
+  Dakal: 'mono',
+  Mikhal: 'mono',
+  Kourial: 'mono',
+  'Tal Kasha': 'international',
+  Imagiro: 'fr',
+  Orukam: 'fr',
+  'Hell Mina': 'fr',
+  Brial: 'fr',
+  Salar: 'fr',
+  Rafal: 'fr',
+  Tylezia: 'fr',
+  'Ombre (Epique)': 'epic',
+  Oshimo: 'touch',
+  Herdegrize: 'touch',
+  'Terra Cogita': 'touch'
+};
+
+export function getServerGroup(server) {
+  return SERVER_GROUP_BY_NAME[server] || 'fr';
+}
+
 export function getServerMeta(server) {
   return SERVER_META[server] || {
     shortName: server || 'Serveur',

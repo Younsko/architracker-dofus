@@ -121,26 +121,28 @@
   <section class="exchange hidden" id="exchangeView">
     <div class="container">
       <div class="exchange__header">
-        <div class="server-choice">
-          <label for="serverSelect">Serveur actif</label>
-          <select id="serverSelect" class="filter-select server-select-native">
-            <option value="">Sélectionner un serveur</option>
-          </select>
-          <div class="server-cards" id="serverCards" aria-label="Choix du serveur"></div>
+        <div class="exchange__toolbar">
+          <div class="server-choice">
+            <label for="serverSelect">Serveurs</label>
+            <select id="serverSelect" class="filter-select server-select-native">
+              <option value="">Sélectionner un serveur</option>
+            </select>
+          </div>
+          <div class="market-filters">
+            <input type="text" id="exchangeSearch" class="search__input market-search" placeholder="Monstre, joueur, contact...">
+            <select id="exchangeTypeFilter" class="filter-select">
+              <option value="all">Toutes les offres</option>
+              <option value="have">Disponibles</option>
+              <option value="want">Recherchées</option>
+            </select>
+            <select id="exchangeSort" class="filter-select">
+              <option value="recent">Dernier actif</option>
+              <option value="oldest">Plus anciennes</option>
+              <option value="monster">Nom du monstre</option>
+            </select>
+          </div>
         </div>
-        <div class="market-filters">
-          <input type="text" id="exchangeSearch" class="search__input market-search" placeholder="Monstre, joueur, contact...">
-          <select id="exchangeTypeFilter" class="filter-select">
-            <option value="all">Toutes les offres</option>
-            <option value="have">Disponibles</option>
-            <option value="want">Recherchées</option>
-          </select>
-          <select id="exchangeSort" class="filter-select">
-            <option value="recent">Dernier actif</option>
-            <option value="oldest">Plus anciennes</option>
-            <option value="monster">Nom du monstre</option>
-          </select>
-        </div>
+        <div class="server-cards" id="serverCards" aria-label="Choix du serveur"></div>
       </div>
       <div class="exchange__grid">
         <div class="exchange__column">
