@@ -24,7 +24,7 @@ export function setupAuthComponent(state, elements) {
                 <div class="auth-info">
                     <p>Connecté en tant que</p>
                     <strong>${escapeHtml(state.user.email)}</strong>
-                    <button id="btnSignOut" class="btn btn--primary" type="button">Se déconnecter</button>
+                    <button id="btnSignOut" class="btn btn--danger" type="button">Se déconnecter</button>
                 </div>
             `;
             document.getElementById('btnSignOut').addEventListener('click', async () => {

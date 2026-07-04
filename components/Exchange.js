@@ -1,4 +1,5 @@
 import { supabase } from '../data/supabase.js';
+import { renderContactChip } from '../data/contact.js';
 import { renderServerBadge } from '../data/serverMeta.js';
 
 function escapeHtml(value) {
@@ -149,8 +150,8 @@ export function setupExchangeComponent(state, elements, allMonsters) {
                         ${renderServerBadge(trade.server, { compact: true })}
                     </div>
                     <div class="trade-item__meta">
-                        <span>${escapeHtml(playerName)}</span>
-                        <span>${escapeHtml(playerContact)}</span>
+                        <span class="trade-player">${escapeHtml(playerName)}</span>
+                        ${renderContactChip(playerContact, { compact: true })}
                         <small>${formatTradeDate(trade.created_at)}</small>
                     </div>
                 </div>

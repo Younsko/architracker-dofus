@@ -13,7 +13,8 @@ import { getServerGroup, renderServerCard, SERVER_GROUPS } from './data/serverMe
 const ALL_MONSTERS = [...(ALL_DATA || [])];
 const TOTAL_COUNT = ALL_MONSTERS.length;
 
-
+const storedTheme = localStorage.getItem('architracker_theme');
+const systemTheme = window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
 
 // State
 let state = {
@@ -26,7 +27,7 @@ let state = {
   currentTab: 'list',
   user: null,
   profile: null,
-  theme: localStorage.getItem('architracker_theme') || 'dark',
+  theme: storedTheme || systemTheme,
   performanceMode: localStorage.getItem('architracker_performance') === 'on',
   server: localStorage.getItem('dofus_server') || ''
 };
@@ -132,12 +133,16 @@ function setupAuth() {
     state.user = user;
     if (user) {
       btnAccount.textContent = 'Déconnexion';
+      btnAccount.classList.remove('btn--primary');
+      btnAccount.classList.add('btn--danger');
       state.owned = await syncWithCloud(user);
       render();
       updateProgress();
       renderQuestSteps();
     } else {
       btnAccount.textContent = 'Mon Compte';
+      btnAccount.classList.remove('btn--danger');
+      btnAccount.classList.add('btn--primary');
       state.profile = null;
     }
     const isAdmin = isAdminUser(user);
@@ -214,11 +219,13 @@ function renderQuestSteps() {
 // Bind events
 function bindEvents() {
   searchInput.addEventListener('input', (e) => {
+    switchTab('list');
     state.search = e.target.value.toLowerCase();
     render();
   });
 
   searchClear.addEventListener('click', () => {
+    switchTab('list');
     searchInput.value = '';
     state.search = '';
     render();
@@ -230,11 +237,13 @@ function bindEvents() {
     statusPills.querySelectorAll('.status-pill').forEach(p => p.classList.remove('active'));
     pill.classList.add('active');
     state.status = pill.dataset.status;
+    switchTab('list');
     render();
   });
 
   filterType.addEventListener('change', (e) => {
     state.type = e.target.value;
+    switchTab('list');
     render();
   });
 
@@ -301,6 +310,7 @@ function bindEvents() {
   modalConfirm.addEventListener('click', () => {
     state.owned = resetAll();
     modalOverlay.classList.remove('active');
+    switchTab('list');
     render();
     updateProgress();
     renderQuestSteps();

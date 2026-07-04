@@ -565,13 +565,31 @@ html[data-theme="light"] .header {
 }
 
 .modal__btn--confirm {
-    background: #ef4444;
-    border: none;
+    background: linear-gradient(180deg, #b98532, #8f5d1d);
+    border: 1px solid #7a4d18;
     color: #fff;
 }
 
 .modal__btn--confirm:hover {
-    background: #dc2626;
+    background: linear-gradient(180deg, #c4923d, #9a641f);
+}
+
+.modal--trade {
+    max-width: 560px;
+    text-align: left;
+}
+
+.modal--trade .modal__title {
+    margin-bottom: var(--spacing-md);
+}
+
+.trade-form {
+    gap: var(--spacing-md);
+}
+
+.trade-form .filter-select,
+.trade-form .search__input {
+    width: 100%;
 }
 
 /* ===========================================
@@ -693,13 +711,25 @@ html[data-theme="light"] .header {
 }
 
 .btn--primary {
-    background: var(--color-accent-primary);
-    color: #000;
-    border: none;
+    background: linear-gradient(180deg, #b98532, #8f5d1d);
+    color: #fff;
+    border-color: #7a4d18;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
 .btn--primary:hover {
-    background: #e8c068;
+    background: linear-gradient(180deg, #c4923d, #9a641f);
+    transform: translateY(-1px);
+}
+
+.btn--danger {
+    background: linear-gradient(180deg, #c24141, #991b1b);
+    color: #fff;
+    border-color: #7f1d1d;
+}
+
+.btn--danger:hover {
+    background: linear-gradient(180deg, #dc4b4b, #a32020);
     transform: translateY(-1px);
 }
 
@@ -1156,6 +1186,7 @@ html.performance-mode .quest-step[data-step]:hover {
 
 .trade-item__info {
     flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
 }
@@ -1168,8 +1199,9 @@ html.performance-mode .quest-step[data-step]:hover {
 .trade-item__meta {
     font-size: 11px;
     color: var(--color-text-muted);
-    margin-top: 2px;
+    margin-top: 6px;
     display: flex;
+    align-items: center;
     gap: var(--spacing-xs);
     flex-wrap: wrap;
 }
@@ -1185,6 +1217,11 @@ html.performance-mode .quest-step[data-step]:hover {
     display: flex;
     align-items: center;
     gap: var(--spacing-sm);
+}
+
+.trade-player {
+    color: var(--color-text-secondary);
+    font-weight: var(--font-weight-semibold);
 }
 
 .trade-label {
@@ -1325,6 +1362,20 @@ html.performance-mode .quest-step[data-step]:hover {
     .trade-item__actions {
         flex-wrap: wrap;
     }
+
+    .contact-chip--compact,
+    .server-badge--compact {
+        max-width: 100%;
+    }
+
+    .admin-trade {
+        grid-template-columns: 44px minmax(0, 1fr);
+    }
+
+    .admin-trade__side {
+        grid-column: 2;
+        align-items: flex-start;
+    }
 }
 .card__image.placeholder { display: flex; align-items: center; justify-content: center; background: var(--color-bg-elevated); color: var(--color-text-muted); font-size: 1.5rem; font-weight: bold; border-radius: 8px; }
 .card__image.placeholder span { color: var(--color-text-primary); }
@@ -1442,11 +1493,148 @@ html.performance-mode .quest-step[data-step]:hover {
     grid-template-columns: minmax(220px, 1fr) minmax(170px, auto) auto auto;
 }
 
+.admin-row--server {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
 .admin-player {
     display: flex;
     align-items: center;
     gap: var(--spacing-sm);
     min-width: 0;
+}
+
+.admin-trade {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) minmax(180px, auto);
+    align-items: center;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-sm);
+    background: var(--color-bg-elevated);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+}
+
+.admin-trade img {
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-secondary);
+}
+
+.admin-trade__main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.admin-trade__main strong {
+    overflow: hidden;
+    color: var(--color-text-primary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-trade__main > div {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.admin-trade__side {
+    min-width: 0;
+    display: flex;
+    align-items: flex-end;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.admin-trade__side small {
+    color: var(--color-text-muted);
+    font-size: 10px;
+}
+
+/* ===========================================
+   CONTACT CHIPS
+   =========================================== */
+
+.contact-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    max-width: 100%;
+    padding: 4px 8px 4px 4px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-card);
+    color: var(--color-text-primary);
+}
+
+.contact-chip__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 26px;
+    width: 26px;
+    height: 26px;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-elevated);
+    color: var(--color-text-secondary);
+    font-size: 10px;
+    font-weight: var(--font-weight-bold);
+}
+
+.contact-chip--discord .contact-chip__icon {
+    background: #5865f2;
+    color: #fff;
+}
+
+.contact-chip__icon svg {
+    width: 18px;
+    height: 18px;
+    fill: currentColor;
+}
+
+.contact-chip__text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.05;
+}
+
+.contact-chip__text small {
+    color: var(--color-text-muted);
+    font-size: 9px;
+    font-weight: var(--font-weight-bold);
+    text-transform: uppercase;
+}
+
+.contact-chip__text strong {
+    overflow: hidden;
+    color: var(--color-text-primary);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.contact-chip--compact {
+    max-width: 220px;
+    padding: 3px 7px 3px 3px;
+}
+
+.contact-chip--compact .contact-chip__icon {
+    flex-basis: 22px;
+    width: 22px;
+    height: 22px;
+}
+
+.contact-chip--compact .contact-chip__icon svg {
+    width: 15px;
+    height: 15px;
 }
 
 
@@ -1458,6 +1646,7 @@ html.performance-mode .quest-step[data-step]:hover {
     display: inline-flex;
     align-items: center;
     gap: var(--spacing-sm);
+    max-width: 100%;
     padding: 4px 8px 4px 4px;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
@@ -1481,22 +1670,31 @@ html.performance-mode .quest-step[data-step]:hover {
 }
 
 .server-badge__text {
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    line-height: 1.1;
+    line-height: 1.2;
 }
 
 .server-badge__text strong {
+    overflow: hidden;
     font-size: var(--font-size-xs);
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .server-badge__text small {
+    overflow: hidden;
     color: var(--color-text-muted);
     font-size: 9px;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .server-badge--compact {
     gap: 6px;
+    max-width: 190px;
     padding: 3px 7px 3px 3px;
 }
 

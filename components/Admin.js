@@ -1,4 +1,5 @@
 import { supabase } from '../data/supabase.js';
+import { renderContactChip } from '../data/contact.js';
 import { renderServerBadge } from '../data/serverMeta.js';
 
 const ADMIN_EMAILS = ['hbib6927@gmail.com'];
@@ -77,9 +78,9 @@ export function setupAdminComponent(state, elements, allMonsters) {
 
         adminServerStats.innerHTML = rows.length
             ? rows.map(([server, count]) => `
-                <div class="admin-row">
-                    <span>${renderServerBadge(server, { compact: true })}</span>
-                    <strong>${count}</strong>
+                <div class="admin-row admin-row--server">
+                    ${renderServerBadge(server, { compact: true })}
+                    <span>${count} offre${count > 1 ? 's' : ''}</span>
                 </div>
             `).join('')
             : '<p class="empty-msg">Aucune offre</p>';
@@ -88,11 +89,24 @@ export function setupAdminComponent(state, elements, allMonsters) {
     function renderRecentTrades(trades) {
         adminRecentTrades.innerHTML = trades.slice(0, 10).map(trade => {
             const monster = allMonsters.find(m => m.id === Number(trade.monster_id));
+            const typeLabel = trade.offer_type === 'have' ? 'DISPO' : 'WANT';
+            const typeClass = trade.offer_type === 'have' ? 'trade-label--have' : 'trade-label--want';
             return `
-                <div class="admin-row admin-row--stacked">
-                    <strong>${escapeHtml(monster?.name || 'Inconnu')}</strong>
-                    <span>${escapeHtml(trade.server)} · ${trade.offer_type === 'have' ? 'DISPO' : 'WANT'} · ${formatDate(trade.created_at)}</span>
-                    <small>${escapeHtml(trade.contact || '')}</small>
+                <div class="admin-trade">
+                    ${monster?.img
+                        ? `<img src="${monster.img}" alt="${escapeHtml(monster.name)}" width="44" height="44" loading="lazy" decoding="async">`
+                        : '<div class="trade-item__placeholder"></div>'}
+                    <div class="admin-trade__main">
+                        <strong>${escapeHtml(monster?.name || 'Inconnu')}</strong>
+                        <div>
+                            ${renderServerBadge(trade.server, { compact: true })}
+                            <span class="trade-label ${typeClass}">${typeLabel}</span>
+                        </div>
+                    </div>
+                    <div class="admin-trade__side">
+                        ${renderContactChip(trade.contact || '', { compact: true })}
+                        <small>${formatDate(trade.created_at)}</small>
+                    </div>
                 </div>
             `;
         }).join('') || '<p class="empty-msg">Aucune offre</p>';
@@ -108,7 +122,7 @@ export function setupAdminComponent(state, elements, allMonsters) {
                         <span class="admin-player">
                             <span>
                                 <strong>${escapeHtml(name)}</strong>
-                                <small>${escapeHtml(profile.contact || 'Contact non renseigné')}</small>
+                                ${renderContactChip(profile.contact || '', { compact: true })}
                             </span>
                         </span>
                         <span>${profile.server ? renderServerBadge(profile.server, { compact: true }) : '<small>Aucun serveur</small>'}</span>
@@ -135,7 +149,7 @@ export function setupAdminComponent(state, elements, allMonsters) {
             renderRecentTrades(trades);
             renderProfiles(profiles);
         } catch (error) {
-            renderError(`Impossible de charger les données admin : ${error.message}`);
+            renderError(`Impossible de charger les donnees admin : ${error.message}`);
         }
     }
 

@@ -217,9 +217,9 @@
   </div>
 
   <div class="modal-overlay" id="tradeModal">
-    <div class="modal">
+    <div class="modal modal--trade">
       <h2 class="modal__title">Proposer un échange</h2>
-      <form id="tradeForm" class="auth-form">
+      <form id="tradeForm" class="auth-form trade-form">
         <div class="form-group">
           <label for="tradeMonster">Archimonstre / Boss</label>
           <select id="tradeMonster" class="filter-select" required></select>
@@ -233,7 +233,7 @@
         </div>
         <div class="form-group">
           <label for="tradeContact">Contact</label>
-          <input type="text" id="tradeContact" class="search__input" placeholder="Discord / pseudo en jeu" required>
+          <input type="text" id="tradeContact" class="search__input" placeholder="discord:youns, @pseudo, pseudo IG..." autocomplete="off" required>
         </div>
         <div class="modal__actions">
           <button type="button" class="modal__btn modal__btn--cancel" id="tradeClose">Annuler</button>
