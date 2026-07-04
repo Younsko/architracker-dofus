@@ -190,22 +190,15 @@ export function renderServerBadge(server, options = {}) {
 export function renderServerCard(server, selectedServer = '') {
   const meta = getServerMeta(server);
   const selected = server === selectedServer ? ' active' : '';
-  const recommended = meta.population === 'Recommandé' ? '<span class="server-card__recommended">Recommandé</span>' : '';
+  const recommended = meta.population === 'Recommandé' ? '<span class="server-card__recommended">Reco</span>' : '';
   return `
     <button class="server-card server-card--${escapeHtml(meta.tone)}${selected}" type="button" data-server="${escapeHtml(server)}" title="${escapeHtml(meta.description)}">
+      <span class="server-card__crest">${escapeHtml(meta.icon)}</span>
+      <span class="server-card__body">
+        <strong>${escapeHtml(meta.shortName)}</strong>
+        <small>${escapeHtml(meta.tag)}</small>
+      </span>
       ${recommended}
-      <span class="server-card__top">
-        <span class="server-card__crest">${escapeHtml(meta.icon)}</span>
-        <span>
-          <strong>${escapeHtml(meta.title || meta.shortName)}</strong>
-          <small>${escapeHtml(meta.tag)}</small>
-        </span>
-      </span>
-      <span class="server-card__art" aria-hidden="true"></span>
-      <span class="server-card__footer">
-        <span>${escapeHtml(meta.family || 'DOFUS')}</span>
-        <span>${escapeHtml(meta.population || 'Actif')}</span>
-      </span>
     </button>
   `;
 }

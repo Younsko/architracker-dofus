@@ -16,16 +16,6 @@ function pct(value, total) {
 
 export function setupProfileComponent(state, elements, allMonsters, servers) {
   const { profileView, profilePanel, profileSaveStatus } = elements;
-  const avatars = ['dofus-ocre', 'archi-hunter', 'boss-runner', 'merchant'];
-
-  function avatarLabel(avatar) {
-    return {
-      'dofus-ocre': 'AT',
-      'archi-hunter': 'Archi',
-      'boss-runner': 'Boss',
-      merchant: 'Trade'
-    }[avatar] || 'AT';
-  }
 
   function renderPrompt() {
     profilePanel.innerHTML = `
@@ -48,10 +38,10 @@ export function setupProfileComponent(state, elements, allMonsters, servers) {
     profilePanel.innerHTML = `
       <div class="profile-card profile-card--editor">
         <div class="profile-card__hero">
-          <div class="avatar-token avatar-token--${escapeHtml(merged.avatar)}">${escapeHtml(avatarLabel(merged.avatar))}</div>
+          <img class="profile-logo" src="/logo.png" alt="" width="56" height="56">
           <div>
             <h2>${escapeHtml(merged.display_name || 'Joueur')}</h2>
-            <p>${escapeHtml(merged.bio || 'Profil privé ArchiTracker')}</p>
+            <p>${escapeHtml(merged.bio || 'Profil ArchiTracker')}</p>
             ${merged.server ? renderServerBadge(merged.server) : '<span class="profile-muted">Aucun serveur choisi</span>'}
           </div>
         </div>
@@ -82,15 +72,6 @@ export function setupProfileComponent(state, elements, allMonsters, servers) {
           Bio courte
           <textarea name="bio" maxlength="180" placeholder="Tes horaires, ton avancée, tes besoins...">${escapeHtml(merged.bio || '')}</textarea>
         </label>
-        <div class="avatar-picker" role="radiogroup" aria-label="Avatar">
-          ${avatars.map(avatar => `
-            <label class="avatar-choice ${merged.avatar === avatar ? 'active' : ''}">
-              <input type="radio" name="avatar" value="${avatar}" ${merged.avatar === avatar ? 'checked' : ''}>
-              <span class="avatar-token avatar-token--${avatar}">${escapeHtml(avatarLabel(avatar))}</span>
-            </label>
-          `).join('')}
-        </div>
-        <p class="profile-privacy-note">Profil privé : ces informations ne sont pas affichées dans un annuaire public.</p>
         <button class="btn btn--primary" type="submit">Enregistrer le profil</button>
       </form>
     `;
@@ -105,7 +86,7 @@ export function setupProfileComponent(state, elements, allMonsters, servers) {
           server: form.get('server'),
           contact: form.get('contact'),
           bio: form.get('bio'),
-          avatar: form.get('avatar'),
+          avatar: 'dofus-ocre',
           is_public: false
         });
         profileSaveStatus.textContent = 'Profil mis à jour.';
