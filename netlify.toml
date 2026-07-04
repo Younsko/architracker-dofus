@@ -1,0 +1,2 @@
+[functions."keep-supabase-awake"]
+  schedule = "@daily"

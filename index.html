@@ -103,6 +103,7 @@
     <div class="tabs">
       <button class="tab-btn active" data-tab="list">Liste des monstres</button>
       <button class="tab-btn" data-tab="exchange">Échanges / Wishlist</button>
+      <button class="tab-btn hidden" data-tab="admin" id="adminTab">Admin</button>
     </div>
   </div>
 
@@ -123,6 +124,19 @@
             <option value="">Sélectionner un serveur</option>
           </select>
         </div>
+        <div class="market-filters">
+          <input type="text" id="exchangeSearch" class="search__input market-search" placeholder="Rechercher une offre...">
+          <select id="exchangeTypeFilter" class="filter-select">
+            <option value="all">Toutes les offres</option>
+            <option value="have">Disponibles</option>
+            <option value="want">Recherchées</option>
+          </select>
+          <select id="exchangeSort" class="filter-select">
+            <option value="recent">Plus récentes</option>
+            <option value="oldest">Plus anciennes</option>
+            <option value="monster">Nom du monstre</option>
+          </select>
+        </div>
       </div>
       <div class="exchange__grid">
         <div class="exchange__column">
@@ -137,6 +151,31 @@
           <div id="globalOffers" class="exchange__list">
             <p class="empty-msg">Connectez-vous pour voir les offres</p>
           </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Admin View (Hidden by default) -->
+  <section class="admin hidden" id="adminView">
+    <div class="container">
+      <div class="admin__header">
+        <h2>Dashboard admin</h2>
+        <button class="btn btn--secondary" id="btnRefreshAdmin">Rafraîchir</button>
+      </div>
+      <div class="admin__stats" id="adminStats"></div>
+      <div class="admin__grid">
+        <div class="admin__panel">
+          <h3>Offres par serveur</h3>
+          <div id="adminServerStats" class="admin__list"></div>
+        </div>
+        <div class="admin__panel">
+          <h3>Dernières offres</h3>
+          <div id="adminRecentTrades" class="admin__list"></div>
+        </div>
+        <div class="admin__panel admin__panel--wide">
+          <h3>Profils</h3>
+          <div id="adminProfiles" class="admin__list"></div>
         </div>
       </div>
     </div>

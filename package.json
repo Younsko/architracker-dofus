@@ -17,7 +17,7 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
-    "vite": "^5"
+    "vite": "^6.4.3"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.89.0"

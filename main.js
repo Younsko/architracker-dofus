@@ -5,6 +5,7 @@ import { getOwnedIds, toggleOwned, resetAll, exportToJson, importFromJson, syncW
 import { signIn, signUp, signOut, onAuthStateChange, getCurrentUser } from './data/auth.js';
 import { setupAuthComponent } from './components/Auth.js';
 import { setupExchangeComponent } from './components/Exchange.js';
+import { isAdminUser, setupAdminComponent } from './components/Admin.js';
 
 // Consolidate all monsters for tracking
 const ALL_MONSTERS = [...(ALL_DATA || [])];
@@ -50,10 +51,12 @@ const serverSelect = document.getElementById('serverSelect');
 const tabButtons = document.querySelectorAll('.tab-btn');
 const listView = document.getElementById('listView');
 const exchangeView = document.getElementById('exchangeView');
+const adminView = document.getElementById('adminView');
+const adminTab = document.getElementById('adminTab');
 const myOffersEl = document.getElementById('exchangeOffers');
 const globalOffersEl = document.getElementById('globalOffers');
 
-let authComp, exchangeComp;
+let authComp, exchangeComp, adminComp;
 
 // Initialize
 function init() {
@@ -84,7 +87,18 @@ function setupAuth() {
     tradeForm: document.getElementById('tradeForm'),
     tradeClose: document.getElementById('tradeClose'),
     tradeMonsterSelect: document.getElementById('tradeMonster'),
-    btnAddOffer: document.getElementById('btnAddOffer')
+    btnAddOffer: document.getElementById('btnAddOffer'),
+    exchangeSearch: document.getElementById('exchangeSearch'),
+    exchangeTypeFilter: document.getElementById('exchangeTypeFilter'),
+    exchangeSort: document.getElementById('exchangeSort')
+  }, ALL_MONSTERS);
+
+  adminComp = setupAdminComponent(state, {
+    adminStats: document.getElementById('adminStats'),
+    adminServerStats: document.getElementById('adminServerStats'),
+    adminRecentTrades: document.getElementById('adminRecentTrades'),
+    adminProfiles: document.getElementById('adminProfiles'),
+    btnRefreshAdmin: document.getElementById('btnRefreshAdmin')
   }, ALL_MONSTERS);
 
   serverSelect.addEventListener('change', (e) => {
@@ -104,8 +118,12 @@ function setupAuth() {
     } else {
       btnAccount.textContent = 'Mon Compte';
     }
+    const isAdmin = isAdminUser(user);
+    adminTab.classList.toggle('hidden', !isAdmin);
+    if (!isAdmin && state.currentTab === 'admin') switchTab('list');
     authComp.renderAuthForms();
     if (state.currentTab === 'exchange') exchangeComp.renderExchange();
+    if (state.currentTab === 'admin') adminComp.renderAdmin();
   });
 }
 
@@ -180,19 +198,7 @@ function bindEvents() {
 
   // Tab switching
   tabButtons.forEach(btn => {
-    btn.addEventListener('click', () => {
-      tabButtons.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      state.currentTab = btn.dataset.tab;
-      if (state.currentTab === 'list') {
-        listView.classList.remove('hidden');
-        exchangeView.classList.add('hidden');
-      } else {
-        listView.classList.add('hidden');
-        exchangeView.classList.remove('hidden');
-        exchangeComp.renderExchange();
-      }
-    });
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
   });
 
   // Export/Import
@@ -226,6 +232,7 @@ function bindEvents() {
 
   // Reset
   btnReset.addEventListener('click', () => modalOverlay.classList.add('active'));
+  modalCancel.addEventListener('click', () => modalOverlay.classList.remove('active'));
   modalConfirm.addEventListener('click', () => {
     state.owned = resetAll();
     modalOverlay.classList.remove('active');
@@ -233,6 +240,20 @@ function bindEvents() {
     updateProgress();
     renderQuestSteps();
   });
+}
+
+function switchTab(tabName) {
+  if (tabName === 'admin' && !isAdminUser(state.user)) return;
+
+  tabButtons.forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+  state.currentTab = tabName;
+
+  listView.classList.toggle('hidden', tabName !== 'list');
+  exchangeView.classList.toggle('hidden', tabName !== 'exchange');
+  adminView.classList.toggle('hidden', tabName !== 'admin');
+
+  if (tabName === 'exchange') exchangeComp.renderExchange();
+  if (tabName === 'admin') adminComp.renderAdmin();
 }
 
 // Filter logic
