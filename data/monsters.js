@@ -402,5 +402,5 @@ export const ALL_DATA = [
 export const TOTAL_STEPS = 35;
 
 export const SERVERS = [
-  "Draconiros (Mono)", "Tal Kasha", "Imagiro", "Orukam", "Tylezia", "Lukino", "Ombre (Epique)", "Oshimo", "Herdegrize", "Terra Cogita"
+  "Draconiros (Mono)", "Dakal", "Mikhal", "Kourial", "Tal Kasha", "Imagiro", "Orukam", "Hell Mina", "Tylezia", "Brial", "Salar", "Rafal", "Ombre (Epique)", "Oshimo", "Herdegrize", "Terra Cogita"
 ];

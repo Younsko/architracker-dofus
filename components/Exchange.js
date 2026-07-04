@@ -135,7 +135,7 @@ export function setupExchangeComponent(state, elements, allMonsters) {
         const typeLabel = trade.offer_type === 'have' ? 'DISPO' : 'WANT';
         const typeClass = trade.offer_type === 'have' ? 'trade-label--have' : 'trade-label--want';
         const profile = profileMap.get(trade.user_id);
-        const playerName = profile?.display_name || trade.contact || 'Joueur';
+        const playerName = profile?.display_name || 'Joueur';
         const playerContact = trade.contact || profile?.contact || 'Pas de contact';
 
         return `

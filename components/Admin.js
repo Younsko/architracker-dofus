@@ -106,7 +106,7 @@ export function setupAdminComponent(state, elements, allMonsters) {
                 return `
                     <div class="admin-row admin-row--profile">
                         <span class="admin-player">
-                            <span class="avatar-token avatar-token--${escapeHtml(profile.avatar || 'dofus-ocre')}">${escapeHtml(String(name).slice(0, 2).toUpperCase())}</span>
+                            <span class="admin-player-icon" aria-hidden="true"></span>
                             <span>
                                 <strong>${escapeHtml(name)}</strong>
                                 <small>${escapeHtml(profile.contact || 'Contact non renseigné')}</small>

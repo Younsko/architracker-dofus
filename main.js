@@ -7,6 +7,7 @@ import { setupAuthComponent } from './components/Auth.js';
 import { setupExchangeComponent } from './components/Exchange.js';
 import { isAdminUser, setupAdminComponent } from './components/Admin.js';
 import { setupProfileComponent } from './components/Profile.js';
+import { renderServerCard } from './data/serverMeta.js';
 
 // Consolidate all monsters for tracking
 const ALL_MONSTERS = [...(ALL_DATA || [])];
@@ -54,6 +55,7 @@ const authClose = document.getElementById('authClose');
 const filterType = document.getElementById('filterType');
 
 const serverSelect = document.getElementById('serverSelect');
+const serverCards = document.getElementById('serverCards');
 const tabButtons = document.querySelectorAll('.tab-btn');
 const listView = document.getElementById('listView');
 const exchangeView = document.getElementById('exchangeView');
@@ -121,6 +123,7 @@ function setupAuth() {
   serverSelect.addEventListener('change', (e) => {
     state.server = e.target.value;
     localStorage.setItem('dofus_server', state.server);
+    renderServerCards();
     if (state.currentTab === 'exchange') exchangeComp.renderExchange();
     if (state.currentTab === 'profile') profileComp.renderPublicProfiles();
   });
@@ -155,6 +158,12 @@ function populateFilters() {
     serverSelect.innerHTML = '<option value="">Sélectionner un serveur</option>' +
       SERVERS.map(s => `<option value="${s}" ${state.server === s ? 'selected' : ''}>${s}</option>`).join('');
   }
+  renderServerCards();
+}
+
+function renderServerCards() {
+  if (!serverCards) return;
+  serverCards.innerHTML = SERVERS.map(server => renderServerCard(server, state.server)).join('');
 }
 
 function renderQuestSteps() {
@@ -221,6 +230,17 @@ function bindEvents() {
   // Tab switching
   tabButtons.forEach(btn => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  serverCards?.addEventListener('click', (e) => {
+    const card = e.target.closest('.server-card');
+    if (!card) return;
+    state.server = card.dataset.server || '';
+    localStorage.setItem('dofus_server', state.server);
+    if (serverSelect) serverSelect.value = state.server;
+    renderServerCards();
+    if (state.currentTab === 'exchange') exchangeComp.renderExchange();
+    if (state.currentTab === 'profile') profileComp.renderPublicProfiles();
   });
 
   // Export/Import
