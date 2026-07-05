@@ -1,82 +1,49 @@
-
-import fs from 'fs';
+import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const MONSTERS_FILE = path.join(__dirname, '../data/monsters.js');
+const ROOT = path.join(__dirname, '..');
+const DATA_FILES = [
+  path.join(ROOT, 'data', 'monsters.js'),
+  path.join(ROOT, 'data', 'archimonstres.js')
+];
+const OUT_DIR = path.join(ROOT, 'public', 'assets', 'monsters');
+const REMOTE_IMAGE_RE = /https:\/\/api\.dofusdb\.fr\/img\/monsters\/(\d+)\.png/g;
 
-// Helper to delay
-const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+async function vendorRemoteImages() {
+  await fs.mkdir(OUT_DIR, { recursive: true });
 
-async function fetchMonsterImage(name) {
-    try {
-        const query = encodeURIComponent(name);
-        // Try precise name match first
-        let res = await fetch(`https://api.dofusdb.fr/monsters?name.fr=${query}`);
-        if (!res.ok) throw new Error(`Status ${res.status}`);
-        let data = await res.json();
+  const files = await Promise.all(DATA_FILES.map(async file => ({
+    file,
+    text: await fs.readFile(file, 'utf8')
+  })));
 
-        // Fallback to text search if empty
-        if (!data || data.total === 0) {
-            console.log(` Precision match failed for ${name}, trying text search...`);
-            res = await fetch(`https://api.dofusdb.fr/monsters?text=${query}&limit=1`);
-            data = await res.json();
-        }
-
-        if (data && data.data && data.data.length > 0) {
-            const monster = data.data[0];
-            // DofusDB images usually: https://api.dofusdb.fr/img/monsters/{id}.png
-            return monster.img || `https://api.dofusdb.fr/img/monsters/${monster.id}.png`;
-        }
-    } catch (e) {
-        console.error(` Error fetching ${name}:`, e.message);
+  const imageIds = new Set();
+  for (const { text } of files) {
+    for (const match of text.matchAll(REMOTE_IMAGE_RE)) {
+      imageIds.add(match[1]);
     }
-    return null;
+  }
+
+  for (const id of imageIds) {
+    const url = `https://api.dofusdb.fr/img/monsters/${id}.png`;
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Image ${id}: HTTP ${response.status}`);
+    const contentType = response.headers.get('content-type') || '';
+    if (!contentType.startsWith('image/')) throw new Error(`Image ${id}: ${contentType}`);
+    await fs.writeFile(path.join(OUT_DIR, `${id}.png`), Buffer.from(await response.arrayBuffer()));
+  }
+
+  for (const item of files) {
+    const text = item.text.replace(REMOTE_IMAGE_RE, '/assets/monsters/$1.png');
+    await fs.writeFile(item.file, text, 'utf8');
+  }
+
+  console.log(`Vendorized ${imageIds.size} remote monster image(s).`);
 }
 
-async function main() {
-    console.log("Reading monsters.js...");
-    let content = fs.readFileSync(MONSTERS_FILE, 'utf-8');
-
-    // Regex to find monsters with empty images: { ... name: "Name", ... img: "" }
-    // We'll iterate through all matches
-    const regex = /{ id: (\d+), name: "([^"]+)", step: (\d+), type: "([^"]+)", img: "" }/g;
-    let match;
-    const updates = [];
-
-    // Collect all matches first
-    while ((match = regex.exec(content)) !== null) {
-        updates.push({
-            fullMatch: match[0],
-            id: match[1],
-            name: match[2],
-            step: match[3],
-            type: match[4]
-        });
-    }
-
-    console.log(`Found ${updates.length} monsters without images.`);
-
-    for (const item of updates) {
-        console.log(`Fetching image for ${item.name}...`);
-        const imgUrl = await fetchMonsterImage(item.name);
-
-        if (imgUrl) {
-            console.log(`  -> Found: ${imgUrl}`);
-            const newLine = `{ id: ${item.id}, name: "${item.name}", step: ${item.step}, type: "${item.type}", img: "${imgUrl}" }`;
-            content = content.replace(item.fullMatch, newLine);
-        } else {
-            console.log(`  -> Not found.`);
-        }
-
-        // Be nice to the API
-        await delay(100);
-    }
-
-    console.log("Writing updates to monsters.js...");
-    fs.writeFileSync(MONSTERS_FILE, content, 'utf-8');
-    console.log("Done!");
-}
-
-main();
+vendorRemoteImages().catch(error => {
+  console.error(error);
+  process.exit(1);
+});

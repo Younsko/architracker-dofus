@@ -1,38 +1,39 @@
-# ArchiTracker 🎯
+# ArchiTracker
 
 **[architracker.netlify.app](https://architracker.netlify.app)**
 
-Tracker pour suivre votre progression sur la quête **L'Éternelle Moisson** vers le **Dofus Ocre**.
+Tracker pour suivre votre progression sur la quete **L'Eternelle Moisson** vers le **Dofus Ocre**.
 
-## À propos
+## A propos
 
-ArchiTracker permet de cocher les 286 archimonstres nécessaires à l'obtention du Dofus Ocre. La progression est sauvegardée automatiquement dans votre navigateur.
+ArchiTracker permet de cocher les captures necessaires a l'obtention du Dofus Ocre. La progression est sauvegardee automatiquement dans votre navigateur et peut etre synchronisee avec un compte.
 
-## Fonctionnalités
+## Fonctionnalites
 
-- **286 archimonstres** dans l'ordre officiel de la quête (étapes 20-34)
-- **Filtrage par étape** - cliquez sur un numéro pour voir ses archimonstres
-- **Recherche** par nom
-- **Sauvegarde automatique** (localStorage)
+- **338 captures** dans l'ordre officiel de la quete Ocre 3.5 : boss, archimonstres, puis Kralamoure.
+- **Filtrage par etape** : cliquez sur un numero pour voir les captures de l'etape.
+- **Recherche** par nom.
+- **Marche / echanges** par serveur.
+- **Sauvegarde automatique** locale et cloud.
 
-## Sources des données
+## Images
 
-### Images
-Les images des monstres proviennent de **[DofusDB](https://dofusdb.fr/)** via leur API publique :
-```
-https://api.dofusdb.fr/img/monsters/{id}.png
-```
+Les images des monstres sont stockees dans le depot sous `public/assets/monsters/` et servies localement via `/assets/monsters/{id}.png`.
 
-### Liste des archimonstres
-La liste des 286 archimonstres et leur ordre par étape provient de la quête officielle "L'Éternelle Moisson" du jeu Dofus.
+Le script `scripts/fetch_images.js` sert uniquement a rapatrier en local d'eventuelles nouvelles images distantes ajoutees dans les fichiers de donnees.
+
+## Sources des donnees
+
+La liste de la quete Ocre 3.5 a ete verifiee avec Dofus pour les Noobs et DofusDB. Les visuels restent des assets du jeu Dofus.
 
 ## Technologies
 
 - Vite + Vanilla JS
-- CSS custom (design sombre)
-- localStorage pour la persistence
+- Supabase
+- Netlify
+- CSS custom
 
-## Crédits
+## Credits
 
-- **Ankama** - Dofus, les archimonstres et la quête de l'Ocre
-- **DofusDB** - API et images des monstres
+- **Ankama** - Dofus, les monstres, les archimonstres et la quete de l'Ocre.
+- **DofusDB** - source initiale de reference pour les visuels.
