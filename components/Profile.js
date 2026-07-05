@@ -16,6 +16,13 @@ function pct(value, total) {
 
 export function setupProfileComponent(state, elements, allMonsters, servers) {
   const { profileView, profilePanel, profileSaveStatus } = elements;
+  const validMonsterIds = new Set(allMonsters.map(monster => monster.id));
+
+  function countValidOwned(ids) {
+    return Array.isArray(ids)
+      ? ids.map(id => Number(id)).filter(id => validMonsterIds.has(id)).length
+      : state.owned.size;
+  }
 
   function renderPrompt() {
     profilePanel.innerHTML = `
@@ -32,7 +39,7 @@ export function setupProfileComponent(state, elements, allMonsters, servers) {
 
   function renderForm(profile) {
     const merged = { ...DEFAULT_PROFILE, ...profile, is_public: false };
-    const ownedCount = Array.isArray(profile?.owned_ids) ? profile.owned_ids.length : state.owned.size;
+    const ownedCount = countValidOwned(profile?.owned_ids);
     const completion = pct(ownedCount, allMonsters.length);
 
     profilePanel.innerHTML = `

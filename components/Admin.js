@@ -30,6 +30,13 @@ export function isAdminUser(user) {
 
 export function setupAdminComponent(state, elements, allMonsters) {
     const { adminStats, adminServerStats, adminRecentTrades, adminProfiles, btnRefreshAdmin } = elements;
+    const validMonsterIds = new Set(allMonsters.map(monster => monster.id));
+
+    function countValidOwned(ids) {
+        return Array.isArray(ids)
+            ? ids.map(id => Number(id)).filter(id => validMonsterIds.has(id)).length
+            : 0;
+    }
 
     function renderError(message) {
         adminStats.innerHTML = `<div class="admin-card admin-card--wide">${escapeHtml(message)}</div>`;
@@ -57,7 +64,7 @@ export function setupAdminComponent(state, elements, allMonsters) {
     }
 
     function renderStats(trades, profiles) {
-        const activeProfiles = profiles.filter(p => Array.isArray(p.owned_ids) && p.owned_ids.length > 0).length;
+        const activeProfiles = profiles.filter(p => countValidOwned(p.owned_ids) > 0).length;
         const haveCount = trades.filter(t => t.offer_type === 'have').length;
         const wantCount = trades.filter(t => t.offer_type === 'want').length;
 
@@ -115,7 +122,7 @@ export function setupAdminComponent(state, elements, allMonsters) {
     function renderProfiles(profiles) {
         adminProfiles.innerHTML = profiles.length
             ? profiles.map(profile => {
-                const ownedCount = Array.isArray(profile.owned_ids) ? profile.owned_ids.length : 0;
+                const ownedCount = countValidOwned(profile.owned_ids);
                 const name = profile.display_name || `Joueur ${String(profile.id).slice(0, 8)}`;
                 return `
                     <div class="admin-row admin-row--profile">

@@ -12,13 +12,14 @@ import { getServerGroup, renderServerCard, SERVER_GROUPS } from './data/serverMe
 // Consolidate all monsters for tracking
 const ALL_MONSTERS = [...(ALL_DATA || [])];
 const TOTAL_COUNT = ALL_MONSTERS.length;
+const VALID_MONSTER_IDS = new Set(ALL_MONSTERS.map(monster => monster.id));
 
 const storedTheme = localStorage.getItem('architracker_theme');
 const systemTheme = window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
 
 // State
 let state = {
-  owned: getOwnedIds(),
+  owned: getOwnedIds(VALID_MONSTER_IDS),
   search: '',
   status: 'all',
   type: 'all',
@@ -135,7 +136,7 @@ function setupAuth() {
       btnAccount.textContent = 'Déconnexion';
       btnAccount.classList.remove('btn--primary');
       btnAccount.classList.add('btn--danger');
-      state.owned = await syncWithCloud(user);
+      state.owned = await syncWithCloud(user, VALID_MONSTER_IDS) || state.owned;
       render();
       updateProgress();
       renderQuestSteps();
@@ -276,7 +277,7 @@ function bindEvents() {
   });
 
   // Export/Import
-  btnExport.addEventListener('click', exportToJson);
+  btnExport.addEventListener('click', () => exportToJson(state.owned));
   btnImport.addEventListener('click', () => {
     const input = document.createElement('input');
     input.type = 'file';
@@ -286,7 +287,7 @@ function bindEvents() {
       const reader = new FileReader();
       reader.onload = (re) => {
         try {
-          state.owned = importFromJson(re.target.result);
+          state.owned = importFromJson(re.target.result, VALID_MONSTER_IDS);
           render();
           updateProgress();
           renderQuestSteps();
@@ -397,11 +398,11 @@ ${m.img ? `<img class="card__image" src="${m.img}" alt="${m.name}" onerror="this
   grid.querySelectorAll('.card').forEach(card => {
     card.addEventListener('click', () => {
       const id = parseInt(card.dataset.id);
-      state.owned = toggleOwned(id);
+      state.owned = toggleOwned(id, VALID_MONSTER_IDS);
       card.classList.toggle('owned');
       updateProgress();
       renderQuestSteps();
-      if (state.user) pushToCloud(state.user, state.owned);
+      if (state.user) pushToCloud(state.user, state.owned, VALID_MONSTER_IDS);
     });
   });
 }

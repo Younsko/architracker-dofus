@@ -4,31 +4,46 @@ import { supabase } from './supabase.js';
 
 const STORAGE_KEY = 'dofus_archimonstres_owned';
 
-export function getOwnedIds() {
+export function filterOwnedIds(ids, validIds) {
+    const normalized = [...(ids || [])]
+        .map(id => Number(id))
+        .filter(id => Number.isFinite(id));
+    return new Set(validIds ? normalized.filter(id => validIds.has(id)) : normalized);
+}
+
+function sameSets(a, b) {
+    if (a.size !== b.size) return false;
+    for (const value of a) {
+        if (!b.has(value)) return false;
+    }
+    return true;
+}
+
+export function getOwnedIds(validIds) {
     try {
         const data = localStorage.getItem(STORAGE_KEY);
-        return data ? new Set(JSON.parse(data)) : new Set();
+        return data ? filterOwnedIds(JSON.parse(data), validIds) : new Set();
     } catch {
         return new Set();
     }
 }
 
-export function saveOwnedIds(ids) {
+export function saveOwnedIds(ids, validIds) {
     try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify([...ids]));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify([...filterOwnedIds(ids, validIds)]));
     } catch (e) {
         console.error('Failed to save to localStorage:', e);
     }
 }
 
-export function toggleOwned(id) {
-    const owned = getOwnedIds();
+export function toggleOwned(id, validIds) {
+    const owned = getOwnedIds(validIds);
     if (owned.has(id)) {
         owned.delete(id);
     } else {
         owned.add(id);
     }
-    saveOwnedIds(owned);
+    saveOwnedIds(owned, validIds);
     return owned;
 }
 
@@ -37,14 +52,14 @@ export function resetAll() {
     return new Set();
 }
 
-export function isOwned(id) {
-    return getOwnedIds().has(id);
+export function isOwned(id, validIds) {
+    return getOwnedIds(validIds).has(id);
 }
 
 // JSON Export/Import
-export function exportToJson() {
-    const ids = [...getOwnedIds()];
-    const data = JSON.stringify(ids);
+export function exportToJson(ids) {
+    const idsToExport = ids ? [...filterOwnedIds(ids)] : [...getOwnedIds()];
+    const data = JSON.stringify(idsToExport);
     const blob = new Blob([data], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -54,14 +69,15 @@ export function exportToJson() {
     URL.revokeObjectURL(url);
 }
 
-export function importFromJson(jsonString) {
+export function importFromJson(jsonString, validIds) {
     try {
         const ids = JSON.parse(jsonString);
         if (!Array.isArray(ids)) throw new Error('Invalid format');
-        const current = getOwnedIds();
+        const current = getOwnedIds(validIds);
         ids.forEach(id => current.add(Number(id)));
-        saveOwnedIds(current);
-        return current;
+        const filtered = filterOwnedIds(current, validIds);
+        saveOwnedIds(filtered, validIds);
+        return filtered;
     } catch (e) {
         console.error('Failed to import JSON:', e);
         throw e;
@@ -69,7 +85,7 @@ export function importFromJson(jsonString) {
 }
 
 // Cloud Sync
-export async function syncWithCloud(user) {
+export async function syncWithCloud(user, validIds) {
     if (!user) return;
 
     const { data, error } = await supabase
@@ -83,37 +99,49 @@ export async function syncWithCloud(user) {
         return;
     }
 
-    const cloudIds = data?.owned_ids || [];
-    const localIds = [...getOwnedIds()];
+    const cloudIds = filterOwnedIds(data?.owned_ids || [], validIds);
+    const localIds = [...getOwnedIds(validIds)];
 
     // Merge: Union of cloud and local
-    const merged = new Set([...cloudIds, ...localIds]);
+    const merged = filterOwnedIds([...cloudIds, ...localIds], validIds);
 
     // Update local
-    saveOwnedIds(merged);
+    saveOwnedIds(merged, validIds);
 
-    // Update cloud if different
-    if (merged.size > cloudIds.length) {
-        await supabase
-            .from('profiles')
-            .upsert({
-                id: user.id,
-                owned_ids: [...merged],
-                display_name: data?.display_name || user.email?.split('@')[0] || 'Joueur',
-                updated_at: new Date()
-            });
+    // Update cloud if different, including cleanup of obsolete Ocre 2.x ids.
+    if (!sameSets(merged, cloudIds)) {
+        const payload = {
+            owned_ids: [...merged],
+            updated_at: new Date()
+        };
+
+        if (data) {
+            await supabase
+                .from('profiles')
+                .update(payload)
+                .eq('id', user.id);
+        } else {
+            await supabase
+                .from('profiles')
+                .insert({
+                    id: user.id,
+                    ...payload,
+                    display_name: user.email?.split('@')[0] || 'Joueur'
+                });
+        }
     }
 
     return merged;
 }
 
-export async function pushToCloud(user, ids) {
+export async function pushToCloud(user, ids, validIds) {
     if (!user) return;
+    const filtered = filterOwnedIds(ids, validIds);
     await supabase
         .from('profiles')
-        .upsert({
-            id: user.id,
-            owned_ids: [...ids],
+        .update({
+            owned_ids: [...filtered],
             updated_at: new Date()
-        });
+        })
+        .eq('id', user.id);
 }
