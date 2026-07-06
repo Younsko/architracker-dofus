@@ -306,12 +306,25 @@ function renderWelcomePanel() {
   welcomePanel?.classList.toggle('hidden', !shouldShowWelcome());
 }
 
-function applyGuestState() {
-  state.owned = new Set();
+function applyGuestState(options = {}) {
+  state.owned = options.preserveProgress ? new Set(state.owned || []) : new Set();
   state.missions = [{ ...GUEST_MISSION }];
   state.activeMissionId = GUEST_MISSION.id;
   state.server = '';
   if (serverSelect) serverSelect.value = '';
+}
+
+function toggleGuestOwned(id) {
+  const next = new Set(state.owned);
+  if (next.has(id)) next.delete(id);
+  else next.add(id);
+  state.owned = next;
+}
+
+function importGuestProgress(jsonString) {
+  const ids = JSON.parse(jsonString);
+  if (!Array.isArray(ids)) throw new Error('Invalid format');
+  state.owned = new Set(ids.map(Number).filter(id => VALID_MONSTER_IDS.has(id)));
 }
 
 function needsProfileSetup(profile) {
@@ -350,7 +363,10 @@ function applyMissionSync(syncResult) {
 
 function applyActiveMission() {
   if (!state.user) {
-    applyGuestState();
+    state.missions = [{ ...GUEST_MISSION }];
+    state.activeMissionId = GUEST_MISSION.id;
+    state.server = '';
+    if (serverSelect) serverSelect.value = '';
     return;
   }
 
@@ -371,9 +387,9 @@ function renderMissionSwitcher() {
   if (!missionSelect) return;
   const missions = state.missions.length ? state.missions : [{ ...GUEST_MISSION }];
   missionSelect.innerHTML = missions.map(mission => {
-    const count = mission.owned_ids?.length || 0;
+    const count = state.user ? (mission.owned_ids?.length || 0) : state.owned.size;
     const server = mission.server ? ` - ${mission.server.replace(' (Mono)', '')}` : '';
-    const label = state.user ? `${mission.name}${server} (${count}/${TOTAL_COUNT})` : 'Connecte-toi pour sauvegarder';
+    const label = state.user ? `${mission.name}${server} (${count}/${TOTAL_COUNT})` : `Essai sans compte (${count}/${TOTAL_COUNT})`;
     return `<option value="${mission.id}" ${mission.id === state.activeMissionId ? 'selected' : ''}>${label}</option>`;
   }).join('');
   missionSelect.disabled = !state.user;
@@ -545,17 +561,9 @@ function bindEvents() {
 
   // Export/Import
   btnExport.addEventListener('click', () => {
-    if (!state.user) {
-      authModal.classList.add('active');
-      return;
-    }
     exportToJson(state.owned);
   });
   btnImport.addEventListener('click', () => {
-    if (!state.user) {
-      authModal.classList.add('active');
-      return;
-    }
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.json';
@@ -564,8 +572,12 @@ function bindEvents() {
       const reader = new FileReader();
       reader.onload = (re) => {
         try {
-          state.owned = importFromJson(re.target.result, VALID_MONSTER_IDS);
-          pushToCloud(state.user, state.owned, VALID_MONSTER_IDS);
+          if (state.user) {
+            state.owned = importFromJson(re.target.result, VALID_MONSTER_IDS);
+            pushToCloud(state.user, state.owned, VALID_MONSTER_IDS);
+          } else {
+            importGuestProgress(re.target.result);
+          }
           refreshAfterMissionChange();
           alert('Import réussi !');
         } catch (err) {
@@ -583,17 +595,18 @@ function bindEvents() {
 
   // Reset
   btnReset.addEventListener('click', () => {
-    if (!state.user) {
-      authModal.classList.add('active');
-      return;
-    }
     modalOverlay.classList.add('active');
   });
   modalCancel.addEventListener('click', () => modalOverlay.classList.remove('active'));
   modalConfirm.addEventListener('click', () => {
     if (!state.user) {
+      state.owned = new Set();
       modalOverlay.classList.remove('active');
-      authModal.classList.add('active');
+      switchTab('list');
+      render();
+      updateProgress();
+      renderQuestSteps();
+      renderMissionSwitcher();
       return;
     }
     state.owned = resetAll(VALID_MONSTER_IDS);
@@ -818,17 +831,17 @@ ${m.img ? `<img class="card__image" src="${m.img}" alt="${m.name}" onerror="this
 
   grid.querySelectorAll('.card').forEach(card => {
     card.addEventListener('click', () => {
-      if (!state.user) {
-        authModal.classList.add('active');
-        return;
-      }
       const id = parseInt(card.dataset.id);
-      state.owned = toggleOwned(id, VALID_MONSTER_IDS);
+      if (state.user) {
+        state.owned = toggleOwned(id, VALID_MONSTER_IDS);
+      } else {
+        toggleGuestOwned(id);
+      }
       card.classList.toggle('owned');
       updateProgress();
       renderQuestSteps();
       renderMissionSwitcher();
-      pushToCloud(state.user, state.owned, VALID_MONSTER_IDS);
+      if (state.user) pushToCloud(state.user, state.owned, VALID_MONSTER_IDS);
     });
   });
 }
