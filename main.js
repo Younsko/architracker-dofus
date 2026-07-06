@@ -6,8 +6,6 @@ import {
   deleteMission,
   getActiveMission,
   getActiveMissionId,
-  getLocalMissions,
-  getOwnedIds,
   toggleOwned,
   resetAll,
   exportToJson,
@@ -31,12 +29,19 @@ const VALID_MONSTER_IDS = new Set(ALL_MONSTERS.map(monster => monster.id));
 
 const storedTheme = localStorage.getItem('architracker_theme');
 const systemTheme = window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+const GUEST_MISSION = {
+  id: 'guest-preview',
+  name: 'Ocre principale',
+  server: '',
+  owned_ids: [],
+  updated_at: new Date().toISOString()
+};
 
 // State
 let state = {
-  owned: getOwnedIds(VALID_MONSTER_IDS),
-  missions: getLocalMissions(VALID_MONSTER_IDS),
-  activeMissionId: getActiveMissionId(getLocalMissions(VALID_MONSTER_IDS)),
+  owned: new Set(),
+  missions: [GUEST_MISSION],
+  activeMissionId: GUEST_MISSION.id,
   search: '',
   status: 'all',
   type: 'all',
@@ -48,7 +53,7 @@ let state = {
   profileSetupRequired: false,
   theme: storedTheme || systemTheme,
   performanceMode: localStorage.getItem('architracker_performance') === 'on',
-  server: localStorage.getItem('dofus_server') || ''
+  server: ''
 };
 
 // DOM Elements
@@ -193,7 +198,7 @@ function init() {
   populateFilters();
   bindEvents();
   setupAuth();
-  applyActiveMission();
+  applyGuestState();
   renderMissionSwitcher();
   renderQuestSteps();
   render();
@@ -270,6 +275,11 @@ function setupAuth() {
       btnAccount.setAttribute('title', 'Mon compte');
       state.profile = null;
       state.profileSetupRequired = false;
+      applyGuestState();
+      render();
+      updateProgress();
+      renderQuestSteps();
+      renderMissionSwitcher();
     }
     const isAdmin = isAdminUser(user);
     adminTab.classList.toggle('hidden', !isAdmin);
@@ -294,6 +304,14 @@ function shouldShowWelcome() {
 
 function renderWelcomePanel() {
   welcomePanel?.classList.toggle('hidden', !shouldShowWelcome());
+}
+
+function applyGuestState() {
+  state.owned = new Set();
+  state.missions = [{ ...GUEST_MISSION }];
+  state.activeMissionId = GUEST_MISSION.id;
+  state.server = '';
+  if (serverSelect) serverSelect.value = '';
 }
 
 function needsProfileSetup(profile) {
@@ -324,34 +342,43 @@ function activeMission() {
 
 function applyMissionSync(syncResult) {
   if (!syncResult) return;
-  state.missions = syncResult.missions || getLocalMissions(VALID_MONSTER_IDS);
+  state.missions = syncResult.missions || [{ ...GUEST_MISSION }];
   state.activeMissionId = syncResult.activeMissionId || getActiveMissionId(state.missions);
-  state.owned = syncResult.owned || getOwnedIds(VALID_MONSTER_IDS);
+  state.owned = syncResult.owned || new Set();
   applyActiveMission();
 }
 
 function applyActiveMission() {
-  state.missions = getLocalMissions(VALID_MONSTER_IDS);
-  state.activeMissionId = getActiveMissionId(state.missions);
-  state.owned = getOwnedIds(VALID_MONSTER_IDS);
+  if (!state.user) {
+    applyGuestState();
+    return;
+  }
 
-  const mission = activeMission() || getActiveMission(VALID_MONSTER_IDS);
+  const mission = activeMission() || state.missions[0] || getActiveMission(VALID_MONSTER_IDS);
+  state.activeMissionId = mission?.id || state.activeMissionId;
+  state.owned = new Set((mission?.owned_ids || []).map(Number).filter(id => VALID_MONSTER_IDS.has(id)));
   if (mission?.server) {
     state.server = mission.server;
     localStorage.setItem('dofus_server', state.server);
     if (serverSelect) serverSelect.value = state.server;
+  } else {
+    state.server = '';
+    if (serverSelect) serverSelect.value = '';
   }
 }
 
 function renderMissionSwitcher() {
   if (!missionSelect) return;
-  const missions = state.missions.length ? state.missions : getLocalMissions(VALID_MONSTER_IDS);
+  const missions = state.missions.length ? state.missions : [{ ...GUEST_MISSION }];
   missionSelect.innerHTML = missions.map(mission => {
     const count = mission.owned_ids?.length || 0;
     const server = mission.server ? ` - ${mission.server.replace(' (Mono)', '')}` : '';
-    return `<option value="${mission.id}" ${mission.id === state.activeMissionId ? 'selected' : ''}>${mission.name}${server} (${count}/${TOTAL_COUNT})</option>`;
+    const label = state.user ? `${mission.name}${server} (${count}/${TOTAL_COUNT})` : 'Connecte-toi pour sauvegarder';
+    return `<option value="${mission.id}" ${mission.id === state.activeMissionId ? 'selected' : ''}>${label}</option>`;
   }).join('');
-  if (btnMissionDelete) btnMissionDelete.disabled = missions.length <= 1;
+  missionSelect.disabled = !state.user;
+  if (btnMissionNew) btnMissionNew.disabled = !state.user;
+  if (btnMissionDelete) btnMissionDelete.disabled = !state.user || missions.length <= 1;
 }
 
 function refreshAfterMissionChange() {
@@ -484,12 +511,17 @@ function bindEvents() {
   });
 
   missionSelect?.addEventListener('change', () => {
+    if (!state.user) return;
     const mission = selectMission(missionSelect.value, VALID_MONSTER_IDS);
     if (mission?.server) state.server = mission.server;
     refreshAfterMissionChange();
   });
 
   btnMissionNew?.addEventListener('click', async () => {
+    if (!state.user) {
+      authModal.classList.add('active');
+      return;
+    }
     const defaultName = `Ocre ${state.missions.length + 1}`;
     const name = window.prompt('Nom de la mission Ocre', defaultName);
     if (!name || !name.trim()) return;
@@ -498,6 +530,10 @@ function bindEvents() {
   });
 
   btnMissionDelete?.addEventListener('click', async () => {
+    if (!state.user) {
+      authModal.classList.add('active');
+      return;
+    }
     const mission = activeMission();
     if (!mission || state.missions.length <= 1) return;
     if (!window.confirm(`Supprimer la mission "${mission.name}" ?`)) return;
@@ -508,8 +544,18 @@ function bindEvents() {
   window.addEventListener('architracker:missions-changed', refreshAfterMissionChange);
 
   // Export/Import
-  btnExport.addEventListener('click', () => exportToJson(state.owned));
+  btnExport.addEventListener('click', () => {
+    if (!state.user) {
+      authModal.classList.add('active');
+      return;
+    }
+    exportToJson(state.owned);
+  });
   btnImport.addEventListener('click', () => {
+    if (!state.user) {
+      authModal.classList.add('active');
+      return;
+    }
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.json';
@@ -519,7 +565,7 @@ function bindEvents() {
       reader.onload = (re) => {
         try {
           state.owned = importFromJson(re.target.result, VALID_MONSTER_IDS);
-          if (state.user) pushToCloud(state.user, state.owned, VALID_MONSTER_IDS);
+          pushToCloud(state.user, state.owned, VALID_MONSTER_IDS);
           refreshAfterMissionChange();
           alert('Import réussi !');
         } catch (err) {
@@ -536,9 +582,20 @@ function bindEvents() {
   authClose.addEventListener('click', () => authModal.classList.remove('active'));
 
   // Reset
-  btnReset.addEventListener('click', () => modalOverlay.classList.add('active'));
+  btnReset.addEventListener('click', () => {
+    if (!state.user) {
+      authModal.classList.add('active');
+      return;
+    }
+    modalOverlay.classList.add('active');
+  });
   modalCancel.addEventListener('click', () => modalOverlay.classList.remove('active'));
   modalConfirm.addEventListener('click', () => {
+    if (!state.user) {
+      modalOverlay.classList.remove('active');
+      authModal.classList.add('active');
+      return;
+    }
     state.owned = resetAll(VALID_MONSTER_IDS);
     modalOverlay.classList.remove('active');
     switchTab('list');
@@ -546,7 +603,7 @@ function bindEvents() {
     updateProgress();
     renderQuestSteps();
     renderMissionSwitcher();
-    if (state.user) pushToCloud(state.user, state.owned, VALID_MONSTER_IDS);
+    pushToCloud(state.user, state.owned, VALID_MONSTER_IDS);
   });
 
   btnTheme?.addEventListener('click', () => {
@@ -761,13 +818,17 @@ ${m.img ? `<img class="card__image" src="${m.img}" alt="${m.name}" onerror="this
 
   grid.querySelectorAll('.card').forEach(card => {
     card.addEventListener('click', () => {
+      if (!state.user) {
+        authModal.classList.add('active');
+        return;
+      }
       const id = parseInt(card.dataset.id);
       state.owned = toggleOwned(id, VALID_MONSTER_IDS);
       card.classList.toggle('owned');
       updateProgress();
       renderQuestSteps();
       renderMissionSwitcher();
-      if (state.user) pushToCloud(state.user, state.owned, VALID_MONSTER_IDS);
+      pushToCloud(state.user, state.owned, VALID_MONSTER_IDS);
     });
   });
 }

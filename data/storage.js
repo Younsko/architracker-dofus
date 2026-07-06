@@ -249,13 +249,17 @@ export async function saveMissionToCloud(user, mission, validIds) {
 }
 
 export async function syncWithCloud(user, validIds) {
-    const localMissions = getLocalMissions(validIds);
     if (!user) {
-        const activeMission = getActiveMission(validIds);
+        const mission = makeMission({
+            id: 'guest-preview',
+            name: 'Ocre principale',
+            server: '',
+            owned_ids: []
+        }, validIds);
         return {
-            missions: localMissions,
-            activeMissionId: activeMission.id,
-            owned: filterOwnedIds(activeMission.owned_ids, validIds)
+            missions: [mission],
+            activeMissionId: mission.id,
+            owned: new Set()
         };
     }
 
@@ -268,8 +272,9 @@ export async function syncWithCloud(user, validIds) {
     if (error) {
         if (!isMissingMissionsTable(error)) console.error('Error pulling missions:', error);
         const legacyMission = await fetchLegacyProfile(user, validIds);
-        const hasLocalProgress = localMissions.some(mission => mission.owned_ids.length > 0);
-        const missions = hasLocalProgress || !legacyMission ? localMissions : [legacyMission];
+        const missions = legacyMission
+            ? [legacyMission]
+            : [makeMission({ name: 'Ocre principale', server: '', owned_ids: [] }, validIds)];
         const active = missions.find(mission => mission.id === getActiveMissionId(missions)) || missions[0];
         saveLocalMissions(missions, active.id);
         await saveActiveMissionToLegacyProfile(user, active, validIds);
@@ -284,15 +289,10 @@ export async function syncWithCloud(user, validIds) {
 
     if (!missions.length) {
         const legacyMission = await fetchLegacyProfile(user, validIds);
-        missions = legacyMission ? [legacyMission] : localMissions;
+        missions = legacyMission
+            ? [legacyMission]
+            : [makeMission({ name: 'Ocre principale', server: '', owned_ids: [] }, validIds)];
         for (const mission of missions) {
-            await saveMissionToCloud(user, mission, validIds);
-        }
-    } else {
-        const cloudIds = new Set(missions.map(mission => mission.id));
-        const localOnly = localMissions.filter(mission => !cloudIds.has(mission.id) && mission.owned_ids.length > 0);
-        missions = [...missions, ...localOnly];
-        for (const mission of localOnly) {
             await saveMissionToCloud(user, mission, validIds);
         }
     }
