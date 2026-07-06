@@ -728,7 +728,13 @@ function bindEvents() {
 function getGuideTarget(step) {
   const target = document.querySelector(step.selector);
   if (target && target.getClientRects().length && target.offsetParent !== null) return target;
-  return document.querySelector('#questSteps') || document.querySelector('.controls') || document.body;
+  const fallback = step.fallbackSelector ? document.querySelector(step.fallbackSelector) : null;
+  if (fallback && fallback.getClientRects().length && fallback.offsetParent !== null) return fallback;
+  return null;
+}
+
+function isGuideStepVisible(step) {
+  return Boolean(getGuideTarget(step));
 }
 
 function placeGuideCard(targetRect) {
@@ -762,7 +768,15 @@ function placeGuideCard(targetRect) {
 function updateGuidePosition() {
   if (!guideOverlay?.classList.contains('active')) return;
   const step = activeGuideSteps[currentGuideStep];
+  if (!step) {
+    closeGuide();
+    return;
+  }
   const target = getGuideTarget(step);
+  if (!target) {
+    closeGuide();
+    return;
+  }
   const rect = target.getBoundingClientRect();
   const padding = 10;
   const width = Math.max(72, rect.width + padding * 2);
@@ -777,6 +791,10 @@ function updateGuidePosition() {
 function showGuideStep(index) {
   currentGuideStep = Math.max(0, Math.min(index, activeGuideSteps.length - 1));
   const step = activeGuideSteps[currentGuideStep];
+  if (!step) {
+    closeGuide();
+    return;
+  }
   step.before?.();
   guideStepCount.textContent = `${currentGuideStep + 1} / ${activeGuideSteps.length}`;
   guideTitle.textContent = step.title;
@@ -785,6 +803,10 @@ function showGuideStep(index) {
   guideNext.textContent = currentGuideStep === activeGuideSteps.length - 1 ? 'Terminer' : 'Suivant';
   requestAnimationFrame(() => {
     const target = getGuideTarget(step);
+    if (!target) {
+      closeGuide();
+      return;
+    }
     target.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
     requestAnimationFrame(updateGuidePosition);
   });
@@ -793,13 +815,29 @@ function showGuideStep(index) {
 function getGuideSteps(type) {
   if (type === 'onboarding') return ONBOARDING_GUIDE_STEPS;
   const welcomeVisible = welcomePanel && !welcomePanel.classList.contains('hidden') && welcomePanel.offsetParent !== null;
-  return welcomeVisible ? PUBLIC_GUIDE_STEPS : PUBLIC_GUIDE_STEPS.slice(1);
+  const steps = welcomeVisible ? PUBLIC_GUIDE_STEPS : PUBLIC_GUIDE_STEPS.slice(1);
+  return steps
+    .map(step => {
+      if (step.selector !== '#welcomeAccount') return step;
+      if (state.user) return null;
+      return welcomeVisible
+        ? step
+        : {
+            ...step,
+            selector: '#btnAccount',
+            title: 'Créer ton compte',
+            text: 'Ouvre le compte pour sauvegarder tes missions, ton serveur et tes offres.'
+          };
+    })
+    .filter(Boolean)
+    .filter(isGuideStepVisible);
 }
 
 function openGuide(options = {}) {
   const type = typeof options === 'string' ? options : options.type;
   const startIndex = typeof options === 'number' ? options : options.startIndex || 0;
   activeGuideSteps = getGuideSteps(type);
+  if (!activeGuideSteps.length) return;
   guideOverlay?.classList.add('active');
   guideOverlay?.setAttribute('aria-hidden', 'false');
   closeGuideListeners();
