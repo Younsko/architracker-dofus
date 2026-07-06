@@ -894,7 +894,7 @@ html[data-theme="light"] .header {
     }
 
     .header__actions .icon-btn {
-        flex: 0 0 40px;
+        flex: 0 0 42px;
     }
 }
 
@@ -940,29 +940,52 @@ html[data-theme="light"] .header {
 
 .header__actions {
     display: flex;
-    gap: var(--spacing-sm);
+    align-items: center;
+    gap: 10px;
 }
 
 .btn.icon-btn {
-    width: 40px;
-    height: 40px;
+    position: relative;
+    width: 42px;
+    height: 42px;
     padding: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: var(--radius-md);
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--color-border) 72%, transparent);
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)),
+        color-mix(in srgb, var(--color-bg-elevated) 78%, transparent);
     color: var(--color-text-primary);
     line-height: 1;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 8px 22px rgba(0, 0, 0, 0.14);
+    overflow: hidden;
+    backdrop-filter: blur(14px) saturate(1.18);
+}
+
+.btn.icon-btn::before {
+    content: "";
+    position: absolute;
+    inset: 1px;
+    border-radius: 11px;
+    background: radial-gradient(circle at 50% 0%, rgba(255, 210, 103, 0.18), transparent 58%);
+    opacity: 0;
+    transition: opacity var(--transition-fast);
 }
 
 .btn.icon-btn svg {
-    width: 22px;
-    height: 22px;
+    position: relative;
+    z-index: 1;
+    width: 20px;
+    height: 20px;
     display: block;
-    flex: 0 0 22px;
+    flex: 0 0 20px;
     fill: none;
     stroke: currentColor;
-    stroke-width: 2.3;
+    stroke-width: 2.15;
     stroke-linecap: round;
     stroke-linejoin: round;
     overflow: visible;
@@ -972,19 +995,72 @@ html[data-theme="light"] .header {
     vector-effect: non-scaling-stroke;
 }
 
-.icon-btn .icon-theme-dark,
-.icon-btn[data-state="light"] .icon-theme-light,
-.icon-btn .icon-perf-visual,
-.icon-btn[data-state="fluid"] .icon-perf-fluid,
-.icon-btn .icon-account-out,
-.icon-btn.btn--danger .icon-account-in {
+.btn.icon-btn .icon-theme-dark,
+.btn.icon-btn[data-state="light"] .icon-theme-light,
+.btn.icon-btn .icon-perf-visual,
+.btn.icon-btn[data-state="fluid"] .icon-perf-fluid,
+.btn.icon-btn .icon-account-out,
+.btn.icon-btn.btn--danger .icon-account-in {
     display: none;
 }
 
-.icon-btn[data-state="light"] .icon-theme-dark,
-.icon-btn[data-state="fluid"] .icon-perf-visual,
-.icon-btn.btn--danger .icon-account-out {
+.btn.icon-btn[data-state="light"] .icon-theme-dark,
+.btn.icon-btn[data-state="fluid"] .icon-perf-visual,
+.btn.icon-btn.btn--danger .icon-account-out {
     display: block;
+}
+
+.btn.icon-btn:hover {
+    color: var(--color-accent-primary);
+    border-color: var(--color-border-accent);
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03)),
+        color-mix(in srgb, var(--color-bg-elevated) 92%, transparent);
+    transform: translateY(-1px);
+}
+
+.btn.icon-btn:hover::before,
+.btn.icon-btn:focus-visible::before {
+    opacity: 1;
+}
+
+.btn.icon-btn:focus-visible {
+    outline: 2px solid var(--color-accent-primary);
+    outline-offset: 3px;
+}
+
+.btn.icon-btn.btn--primary {
+    color: #16120a;
+    border-color: rgba(255, 214, 117, 0.65);
+    background:
+        linear-gradient(180deg, #f3c65d, #bd8128),
+        var(--color-accent-primary);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.32),
+        0 12px 28px rgba(185, 133, 50, 0.24);
+}
+
+.btn.icon-btn.btn--primary:hover {
+    color: #0e0b05;
+    border-color: rgba(255, 236, 173, 0.9);
+    background: linear-gradient(180deg, #ffd875, #c68b32);
+}
+
+.btn.icon-btn.btn--danger {
+    color: #fff;
+    border-color: rgba(239, 68, 68, 0.52);
+    background:
+        linear-gradient(180deg, rgba(239, 68, 68, 0.84), rgba(153, 27, 27, 0.88)),
+        #991b1b;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.2),
+        0 12px 28px rgba(153, 27, 27, 0.22);
+}
+
+.btn.icon-btn.btn--danger:hover {
+    color: #fff;
+    border-color: rgba(252, 165, 165, 0.75);
+    background: linear-gradient(180deg, #dc4b4b, #a32020);
 }
 
 .btn {

@@ -1,5 +1,17 @@
 // Main Application - ArchiTracker
 import './styles/main.css';
+import {
+  CircleHelp,
+  createIcons,
+  Download,
+  Gauge,
+  LogOut,
+  Moon,
+  Sparkles,
+  Sun,
+  Upload,
+  UserRound
+} from 'lucide';
 import { ALL_DATA, SERVERS, TOTAL_STEPS } from './data/monsters.js';
 import {
   createMission,
@@ -26,6 +38,17 @@ import { getProfile } from './data/profile.js';
 const ALL_MONSTERS = [...(ALL_DATA || [])];
 const TOTAL_COUNT = ALL_MONSTERS.length;
 const VALID_MONSTER_IDS = new Set(ALL_MONSTERS.map(monster => monster.id));
+const LUCIDE_ICONS = {
+  CircleHelp,
+  Download,
+  Gauge,
+  LogOut,
+  Moon,
+  Sparkles,
+  Sun,
+  Upload,
+  UserRound
+};
 
 const storedTheme = localStorage.getItem('architracker_theme');
 const systemTheme = window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
@@ -225,6 +248,14 @@ const ONBOARDING_GUIDE_STEPS = [
 
 // Initialize
 function init() {
+  createIcons({
+    icons: LUCIDE_ICONS,
+    attrs: {
+      'stroke-width': 2.15,
+      width: 20,
+      height: 20
+    }
+  });
   applyTheme();
   applyPerformanceMode();
   populateFilters();
