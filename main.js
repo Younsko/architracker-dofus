@@ -113,6 +113,13 @@ let currentGuideStep = 0;
 let guideResizeHandler = null;
 let activeGuideSteps = [];
 
+function focusMarketList() {
+  if (state.currentTab !== 'exchange') return;
+  window.setTimeout(() => {
+    globalOffersEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 80);
+}
+
 const PUBLIC_GUIDE_STEPS = [
   {
     selector: '#welcomePanel',
@@ -191,6 +198,31 @@ const ONBOARDING_GUIDE_STEPS = [
   }
 ];
 
+[
+  ['Commencer vite', 'La liste reste accessible sans compte. Connecte-toi pour synchroniser tes missions et publier des offres.'],
+  ['Suivre les étapes', 'Chaque numéro correspond à une étape Ocre. Clique dessus pour isoler les captures de cette étape.'],
+  ['Filtrer sans perdre de temps', 'Recherche un monstre, limite aux boss ou archimonstres, puis affiche uniquement les captures possédées ou manquantes.'],
+  ['Cocher une capture', 'Clique une carte pour la marquer comme capturée. La progression de la mission active se met à jour tout de suite.'],
+  ['Plusieurs missions', 'Crée une mission par compte ou personnage. Chaque mission garde son serveur et sa progression.'],
+  ['Marché et contacts', 'Le marché sert à publier ce que tu as ou recherches, avec un contact clair comme Discord, pseudo jeu ou mail.'],
+  ['Créer le compte', 'Le compte garde tes missions, ton serveur et tes offres synchronisés.']
+].forEach(([title, text], index) => {
+  PUBLIC_GUIDE_STEPS[index].title = title;
+  PUBLIC_GUIDE_STEPS[index].text = text;
+});
+
+[
+  ['Finalise ton setup', 'Ta progression est déjà gardée. Ajoute tes infos joueur pour rendre le marché, les missions et l’admin exploitables.'],
+  ['Choisis le serveur', 'Le serveur est lié à la mission active. Il permet d’afficher les bonnes offres et de filtrer le marché.'],
+  ['Ajoute ton pseudo', 'Mets ton pseudo joueur, pas ton email. Les autres joueurs verront seulement les infos utiles aux échanges.'],
+  ['Renseigne ton contact', 'Choisis d’abord le type de contact, puis ajoute Discord, pseudo jeu, mail ou autre. Il sera affiché proprement sur les offres.'],
+  ['Personnalise ton profil', 'Clique sur l’avatar pour ajouter une photo. Elle est recadrée et compressée avant sauvegarde.'],
+  ['Enregistre', 'Une fois le profil sauvé, tu peux suivre plusieurs missions et publier tes offres.']
+].forEach(([title, text], index) => {
+  ONBOARDING_GUIDE_STEPS[index].title = title;
+  ONBOARDING_GUIDE_STEPS[index].text = text;
+});
+
 // Initialize
 function init() {
   applyTheme();
@@ -250,7 +282,10 @@ function setupAuth() {
     state.server = e.target.value;
     localStorage.setItem('dofus_server', state.server);
     renderServerCards();
-    if (state.currentTab === 'exchange') exchangeComp.renderExchange();
+    if (state.currentTab === 'exchange') {
+      exchangeComp.renderExchange();
+      focusMarketList();
+    }
     if (state.currentTab === 'profile') profileComp.renderPublicProfiles();
   });
 
@@ -522,7 +557,10 @@ function bindEvents() {
     localStorage.setItem('dofus_server', state.server);
     if (serverSelect) serverSelect.value = state.server;
     renderServerCards();
-    if (state.currentTab === 'exchange') exchangeComp.renderExchange();
+    if (state.currentTab === 'exchange') {
+      exchangeComp.renderExchange();
+      focusMarketList();
+    }
     if (state.currentTab === 'profile') profileComp.renderPublicProfiles();
   });
 
@@ -666,7 +704,8 @@ function placeGuideCard(targetRect) {
   const viewportWidth = window.innerWidth;
   const viewportHeight = window.innerHeight;
   const cardWidth = Math.min(360, viewportWidth - 32);
-  const cardHeight = Math.min(250, viewportHeight - 32);
+  const measuredHeight = guideCard?.getBoundingClientRect().height || 250;
+  const cardHeight = Math.min(measuredHeight, viewportHeight - 32);
   const below = targetRect.bottom + 18;
   const above = targetRect.top - cardHeight - 18;
   const right = targetRect.right + 18;
@@ -708,17 +747,16 @@ function showGuideStep(index) {
   currentGuideStep = Math.max(0, Math.min(index, activeGuideSteps.length - 1));
   const step = activeGuideSteps[currentGuideStep];
   step.before?.();
-  requestAnimationFrame(() => {
-    const target = getGuideTarget(step);
-    target.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
-    updateGuidePosition();
-  });
-
   guideStepCount.textContent = `${currentGuideStep + 1} / ${activeGuideSteps.length}`;
   guideTitle.textContent = step.title;
   guideText.textContent = step.text;
   guidePrev.disabled = currentGuideStep === 0;
   guideNext.textContent = currentGuideStep === activeGuideSteps.length - 1 ? 'Terminer' : 'Suivant';
+  requestAnimationFrame(() => {
+    const target = getGuideTarget(step);
+    target.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
+    requestAnimationFrame(updateGuidePosition);
+  });
 }
 
 function getGuideSteps(type) {

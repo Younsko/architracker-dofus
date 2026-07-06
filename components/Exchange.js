@@ -191,6 +191,16 @@ export function setupExchangeComponent(state, elements, allMonsters) {
         return '';
     }
 
+    function renderEmptyState(title, message, action = '') {
+        return `
+            <div class="empty-state">
+                <strong>${escapeHtml(title)}</strong>
+                <span>${escapeHtml(message)}</span>
+                ${action}
+            </div>
+        `;
+    }
+
     function renderTradeItem(trade, isOwner = false, profileMap = new Map()) {
         const monster = getMonster(trade.monster_id);
         const typeLabel = trade.offer_type === 'have' ? 'DISPO' : 'WANT';
@@ -231,13 +241,25 @@ export function setupExchangeComponent(state, elements, allMonsters) {
 
     async function renderExchange() {
         if (!exchangeView) return;
+        const marketTitle = exchangeView.querySelector('.exchange__column:last-child h3');
+        if (marketTitle) {
+            marketTitle.textContent = state.server
+                ? `Marché ${state.server.replace(' (Mono)', '')}`
+                : 'Marché du serveur';
+        }
 
         if (!state.server) {
-            myOffersEl.innerHTML = '<p class="empty-msg">Sélectionnez un serveur pour voir les échanges</p>';
-            globalOffersEl.innerHTML = '<p class="empty-msg">Sélectionnez un serveur pour voir les échanges</p>';
+            exchangeView.classList.add('exchange--needs-server');
+            const empty = renderEmptyState(
+                'Choisis un serveur',
+                'Le marché se charge ensuite avec les offres du serveur sélectionné.'
+            );
+            myOffersEl.innerHTML = empty;
+            globalOffersEl.innerHTML = empty;
             return;
         }
 
+        exchangeView.classList.remove('exchange--needs-server');
         const trades = await fetchTrades();
         const profileMap = await fetchTradeProfiles(trades);
         const userId = state.user?.id;
@@ -246,7 +268,7 @@ export function setupExchangeComponent(state, elements, allMonsters) {
             const myTrades = filterTrades(trades.filter(t => t.user_id === userId));
             myOffersEl.innerHTML = myTrades.length > 0
                 ? myTrades.map(t => renderTradeItem(t, true, profileMap)).join('')
-                : '<p class="empty-msg">Aucune offre postée</p>';
+                : renderEmptyState('Aucune offre publiée', 'Ajoute une offre quand tu cherches ou proposes un archimonstre.');
 
             myOffersEl.querySelectorAll('.btn-delete').forEach(btn => {
                 btn.addEventListener('click', () => deleteTrade(btn.dataset.id));
@@ -263,7 +285,7 @@ export function setupExchangeComponent(state, elements, allMonsters) {
         const otherTrades = filterTrades(trades.filter(t => t.user_id !== userId));
         globalOffersEl.innerHTML = otherTrades.length > 0
             ? otherTrades.map(t => renderTradeItem(t, false, profileMap)).join('')
-            : '<p class="empty-msg">Aucune offre sur ce serveur</p>';
+            : renderEmptyState('Aucune offre sur ce serveur', 'Le marché est prêt, mais personne n’a encore publié ici.');
 
         globalOffersEl.querySelectorAll('.btn-hide').forEach(btn => {
             btn.addEventListener('click', () => hideTrade(btn.dataset.id));

@@ -86,5 +86,5 @@ export const BOUATAKLONE_STEPS = Array.from({ length: 15 }, (_, index) => ({
 }));
 
 export const SERVERS = [
-  "Draconiros (Mono)", "Dakal", "Mikhal", "Kourial", "Tal Kasha", "Imagiro", "Orukam", "Hell Mina", "Tylezia", "Brial", "Salar", "Rafal", "Ombre (Epique)", "Oshimo", "Herdegrize", "Terra Cogita"
+  "Draconiros (Mono)", "Dakal", "Mikhal", "Kourial", "Tal Kasha", "Imagiro", "Orukam", "Hell Mina", "Tylezia", "Brial", "Salar", "Rafal", "Ombre (Epique)"
 ];

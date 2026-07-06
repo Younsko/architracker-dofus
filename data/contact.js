@@ -30,7 +30,7 @@ export function getContactMeta(value, explicitType = '') {
   if (!contact) {
     return {
       type: 'none',
-      label: 'Contact non renseigne',
+      label: 'Contact non renseigné',
       value: '',
       icon: '?'
     };

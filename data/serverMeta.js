@@ -156,9 +156,8 @@ export const SERVER_META = {
 export const SERVER_GROUPS = [
   { id: 'mono', label: 'Monocompte' },
   { id: 'international', label: 'International' },
-  { id: 'fr', label: 'Francais' },
-  { id: 'epic', label: 'Epique' },
-  { id: 'touch', label: 'Touch' }
+  { id: 'fr', label: 'Français' },
+  { id: 'epic', label: 'Épique' }
 ];
 
 const SERVER_GROUP_BY_NAME = {

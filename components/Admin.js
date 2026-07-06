@@ -38,6 +38,15 @@ function isTradeExpired(trade) {
     return trade.expires_at ? new Date(trade.expires_at).getTime() < Date.now() : false;
 }
 
+function renderEmptyState(title, message = '') {
+    return `
+        <div class="empty-state empty-state--compact">
+            <strong>${escapeHtml(title)}</strong>
+            ${message ? `<span>${escapeHtml(message)}</span>` : ''}
+        </div>
+    `;
+}
+
 export function isAdminUser(user) {
     return ADMIN_EMAILS.includes((user?.email || '').toLowerCase());
 }
@@ -163,7 +172,7 @@ export function setupAdminComponent(state, elements, allMonsters) {
                     <span>${count} offre${count > 1 ? 's' : ''}</span>
                 </div>
             `).join('')
-            : '<p class="empty-msg">Aucune offre</p>';
+            : renderEmptyState('Aucune offre', 'Aucun serveur n’a encore d’offre active.');
     }
 
     function renderRecentTrades(trades) {
@@ -189,7 +198,7 @@ export function setupAdminComponent(state, elements, allMonsters) {
                     </div>
                 </div>
             `;
-        }).join('') || '<p class="empty-msg">Aucune offre</p>';
+        }).join('') || renderEmptyState('Aucune offre récente', 'Les nouvelles offres apparaîtront ici.');
     }
 
     function renderProfiles(profiles, missionsByUser) {
@@ -199,14 +208,17 @@ export function setupAdminComponent(state, elements, allMonsters) {
                 const { name, server, ownedCount, bestMission, missing } = getProfileCompletion(profile, missions);
                 const missionLabel = bestMission
                     ? `${escapeHtml(bestMission.name)}${missions.length > 1 ? ` +${missions.length - 1}` : ''}`
-                    : 'Mission legacy';
+                    : 'Mission principale';
+                const contact = profile.contact
+                    ? renderContactChip(profile.contact, { compact: true, type: profile.contact_type || '' })
+                    : '<small class="admin-muted">Contact à renseigner</small>';
                 return `
                     <div class="admin-row admin-row--profile">
                         <span class="admin-player">
                             <span>
                                 <strong>${escapeHtml(name)}</strong>
                                 <small>${missionLabel}</small>
-                                ${renderContactChip(profile.contact || '', { compact: true, type: profile.contact_type || '' })}
+                                ${contact}
                             </span>
                         </span>
                         <span>${server ? renderServerBadge(server, { compact: true }) : '<small>Aucun serveur</small>'}</span>
@@ -216,7 +228,7 @@ export function setupAdminComponent(state, elements, allMonsters) {
                     </div>
                 `;
             }).join('')
-            : '<p class="empty-msg">Aucun profil</p>';
+            : renderEmptyState('Aucun profil', 'Aucun joueur inscrit pour le moment.');
     }
 
     async function renderAdmin() {
@@ -235,7 +247,7 @@ export function setupAdminComponent(state, elements, allMonsters) {
             renderRecentTrades(trades);
             renderProfiles(profiles, missionsByUser);
         } catch (error) {
-            renderError(`Impossible de charger les donnees admin : ${error.message}`);
+            renderError(`Impossible de charger les données admin : ${error.message}`);
         }
     }
 

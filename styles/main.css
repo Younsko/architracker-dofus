@@ -780,7 +780,9 @@ html[data-theme="light"] .header {
 
 .guide-card {
     position: fixed;
-    width: min(360px, calc(100vw - 32px));
+    width: min(390px, calc(100vw - 32px));
+    max-height: calc(100vh - 32px);
+    overflow: auto;
     padding: var(--spacing-lg);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-xl);
@@ -808,10 +810,15 @@ html[data-theme="light"] .header {
 }
 
 .guide-card__actions {
-    display: flex;
-    justify-content: flex-end;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--spacing-sm);
     margin-top: var(--spacing-lg);
+}
+
+.guide-card__actions .modal__btn {
+    min-width: 0;
+    padding-inline: var(--spacing-sm);
 }
 
 .guide-card__actions button:disabled {
@@ -1086,6 +1093,15 @@ html[data-theme="light"] .header {
     gap: var(--spacing-md);
 }
 
+.exchange--needs-server .market-filters {
+    opacity: 0.45;
+    pointer-events: none;
+}
+
+.exchange--needs-server .exchange__grid {
+    opacity: 0.78;
+}
+
 .exchange__toolbar {
     display: flex;
     justify-content: space-between;
@@ -1312,24 +1328,64 @@ html.performance-mode .quest-step[data-step]:hover {
     border-radius: var(--radius-xl);
     padding: var(--spacing-xl);
     border: 1px solid var(--color-border);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.12);
 }
 
 .exchange__column h3 {
     margin-bottom: var(--spacing-lg);
     font-size: var(--font-size-lg);
     color: var(--color-accent-primary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
 }
 
 .exchange__list {
-    min-height: 200px;
+    min-height: 210px;
     margin-bottom: var(--spacing-lg);
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
 }
 
 .empty-msg {
     color: var(--color-text-muted);
     text-align: center;
-    margin-top: var(--spacing-3xl);
+    margin: auto;
     font-style: italic;
+}
+
+.empty-state {
+    min-height: 160px;
+    margin: auto;
+    padding: var(--spacing-xl);
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--color-bg-elevated) 68%, transparent);
+    color: var(--color-text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 6px;
+    text-align: center;
+}
+
+.empty-state strong {
+    color: var(--color-text-primary);
+    font-size: var(--font-size-base);
+}
+
+.empty-state span {
+    max-width: 34rem;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+}
+
+.empty-state--compact {
+    width: 100%;
+    min-height: 116px;
+    padding: var(--spacing-lg);
 }
 
 /* Auth Modal specifics */
@@ -1736,7 +1792,7 @@ html.performance-mode .quest-step[data-step]:hover {
 
 .admin__stats {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
     gap: var(--spacing-md);
     margin-bottom: var(--spacing-lg);
 }
@@ -1754,6 +1810,9 @@ html.performance-mode .quest-step[data-step]:hover {
     display: flex;
     flex-direction: column;
     gap: var(--spacing-xs);
+    min-height: 92px;
+    justify-content: center;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
 }
 
 .admin-card span,
@@ -1764,7 +1823,8 @@ html.performance-mode .quest-step[data-step]:hover {
 
 .admin-card strong {
     color: var(--color-accent-primary);
-    font-size: var(--font-size-xl);
+    font-size: clamp(1.45rem, 2vw, 2rem);
+    line-height: 1;
 }
 
 .admin-card--wide {
@@ -1779,6 +1839,7 @@ html.performance-mode .quest-step[data-step]:hover {
 
 .admin__panel {
     padding: var(--spacing-lg);
+    box-shadow: 0 14px 42px rgba(0, 0, 0, 0.12);
 }
 
 .admin__panel--wide {
@@ -1795,6 +1856,7 @@ html.performance-mode .quest-step[data-step]:hover {
     display: flex;
     flex-direction: column;
     gap: var(--spacing-sm);
+    min-height: 128px;
 }
 
 .admin-row {
@@ -1802,10 +1864,16 @@ html.performance-mode .quest-step[data-step]:hover {
     grid-template-columns: 1fr auto auto;
     align-items: center;
     gap: var(--spacing-sm);
-    padding: var(--spacing-sm);
-    background: var(--color-bg-elevated);
+    padding: var(--spacing-md);
+    background: color-mix(in srgb, var(--color-bg-elevated) 82%, transparent);
     border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-md);
+    transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.admin-row:hover {
+    border-color: var(--color-border-accent);
+    background: var(--color-bg-elevated);
 }
 
 .admin-row--stacked {
@@ -1819,7 +1887,7 @@ html.performance-mode .quest-step[data-step]:hover {
 }
 
 .admin-row--profile {
-    grid-template-columns: minmax(240px, 1fr) minmax(170px, auto) auto auto auto;
+    grid-template-columns: minmax(260px, 1.4fr) minmax(180px, auto) minmax(84px, auto) minmax(120px, auto) minmax(132px, auto);
 }
 
 .admin-row--server {
@@ -1838,6 +1906,10 @@ html.performance-mode .quest-step[data-step]:hover {
     display: flex;
     flex-direction: column;
     gap: 5px;
+}
+
+.admin-muted {
+    color: var(--color-text-muted);
 }
 
 .admin-status {
@@ -1861,18 +1933,18 @@ html.performance-mode .quest-step[data-step]:hover {
 
 .admin-trade {
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) minmax(180px, auto);
+    grid-template-columns: 52px minmax(0, 1fr) minmax(190px, auto);
     align-items: center;
     gap: var(--spacing-sm);
-    padding: var(--spacing-sm);
-    background: var(--color-bg-elevated);
+    padding: var(--spacing-md);
+    background: color-mix(in srgb, var(--color-bg-elevated) 82%, transparent);
     border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-md);
 }
 
 .admin-trade img {
-    width: 44px;
-    height: 44px;
+    width: 52px;
+    height: 52px;
     object-fit: contain;
     border-radius: var(--radius-sm);
     background: var(--color-bg-secondary);
