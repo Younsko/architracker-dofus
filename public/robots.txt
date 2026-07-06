@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://architracker.netlify.app/sitemap.xml

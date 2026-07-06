@@ -5,6 +5,7 @@ alter table public.profiles
   add column if not exists display_name text,
   add column if not exists server text,
   add column if not exists contact text,
+  add column if not exists contact_type text default 'discord',
   add column if not exists bio text,
   add column if not exists avatar text default 'dofus-ocre',
   add column if not exists is_public boolean default false;
@@ -37,6 +38,7 @@ select
   display_name,
   server,
   contact,
+  contact_type,
   bio,
   avatar,
   updated_at,

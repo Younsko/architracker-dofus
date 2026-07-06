@@ -24,6 +24,15 @@ function formatDate(value) {
     }).format(new Date(value));
 }
 
+function isMissingColumn(error) {
+    const message = `${error?.code || ''} ${error?.message || ''}`;
+    return message.includes('42703') || message.toLowerCase().includes('column');
+}
+
+function isTradeExpired(trade) {
+    return trade.expires_at ? new Date(trade.expires_at).getTime() < Date.now() : false;
+}
+
 export function isAdminUser(user) {
     return ADMIN_EMAILS.includes((user?.email || '').toLowerCase());
 }
@@ -55,29 +64,38 @@ export function setupAdminComponent(state, elements, allMonsters) {
     }
 
     async function fetchProfiles() {
-        const { data, error } = await supabase
+        let { data, error } = await supabase
             .from('profiles')
-            .select('id, updated_at, owned_ids, display_name, server, contact, avatar, bio, is_public')
+            .select('id, updated_at, owned_ids, display_name, server, contact, contact_type, avatar, bio, is_public')
             .order('updated_at', { ascending: false });
+        if (error && isMissingColumn(error)) {
+            const result = await supabase
+                .from('profiles')
+                .select('id, updated_at, owned_ids, display_name, server, contact, avatar, bio, is_public')
+                .order('updated_at', { ascending: false });
+            data = result.data;
+            error = result.error;
+        }
         if (error) throw error;
         return data || [];
     }
 
     function renderStats(trades, profiles) {
         const activeProfiles = profiles.filter(p => countValidOwned(p.owned_ids) > 0).length;
-        const haveCount = trades.filter(t => t.offer_type === 'have').length;
-        const wantCount = trades.filter(t => t.offer_type === 'want').length;
+        const activeTrades = trades.filter(trade => !isTradeExpired(trade));
+        const haveCount = activeTrades.filter(t => t.offer_type === 'have').length;
+        const wantCount = activeTrades.filter(t => t.offer_type === 'want').length;
 
         adminStats.innerHTML = `
             <div class="admin-card"><span>Profils</span><strong>${profiles.length}</strong></div>
             <div class="admin-card"><span>Actifs</span><strong>${activeProfiles}</strong></div>
-            <div class="admin-card"><span>Offres</span><strong>${trades.length}</strong></div>
+            <div class="admin-card"><span>Offres actives</span><strong>${activeTrades.length}</strong></div>
             <div class="admin-card"><span>Dispo / Want</span><strong>${haveCount} / ${wantCount}</strong></div>
         `;
     }
 
     function renderServerStats(trades) {
-        const byServer = trades.reduce((acc, trade) => {
+        const byServer = trades.filter(trade => !isTradeExpired(trade)).reduce((acc, trade) => {
             acc[trade.server] = (acc[trade.server] || 0) + 1;
             return acc;
         }, {});
@@ -94,7 +112,7 @@ export function setupAdminComponent(state, elements, allMonsters) {
     }
 
     function renderRecentTrades(trades) {
-        adminRecentTrades.innerHTML = trades.slice(0, 10).map(trade => {
+        adminRecentTrades.innerHTML = trades.filter(trade => !isTradeExpired(trade)).slice(0, 10).map(trade => {
             const monster = allMonsters.find(m => m.id === Number(trade.monster_id));
             const typeLabel = trade.offer_type === 'have' ? 'DISPO' : 'WANT';
             const typeClass = trade.offer_type === 'have' ? 'trade-label--have' : 'trade-label--want';
@@ -111,8 +129,8 @@ export function setupAdminComponent(state, elements, allMonsters) {
                         </div>
                     </div>
                     <div class="admin-trade__side">
-                        ${renderContactChip(trade.contact || '', { compact: true })}
-                        <small>${formatDate(trade.created_at)}</small>
+                        ${renderContactChip(trade.contact || '', { compact: true, type: trade.contact_type || '' })}
+                        <small>${formatDate(trade.updated_at || trade.created_at)}</small>
                     </div>
                 </div>
             `;
@@ -129,7 +147,7 @@ export function setupAdminComponent(state, elements, allMonsters) {
                         <span class="admin-player">
                             <span>
                                 <strong>${escapeHtml(name)}</strong>
-                                ${renderContactChip(profile.contact || '', { compact: true })}
+                                ${renderContactChip(profile.contact || '', { compact: true, type: profile.contact_type || '' })}
                             </span>
                         </span>
                         <span>${profile.server ? renderServerBadge(profile.server, { compact: true }) : '<small>Aucun serveur</small>'}</span>

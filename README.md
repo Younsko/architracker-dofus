@@ -14,7 +14,16 @@ ArchiTracker permet de cocher les captures necessaires a l'obtention du Dofus Oc
 - **Filtrage par etape** : cliquez sur un numero pour voir les captures de l'etape.
 - **Recherche** par nom.
 - **Marche / echanges** par serveur.
+- **Contacts structures** pour les echanges : Discord, pseudo jeu, mail ou autre.
+- **Offres actives** avec expiration et masquage local.
 - **Sauvegarde automatique** locale et cloud.
+
+## Migrations Supabase utiles
+
+Apres restauration de la base, lancer dans le SQL Editor :
+
+- `data/missions.sql` pour activer plusieurs missions Ocre par compte.
+- `data/trades_profile_upgrade.sql` pour les contacts structures, l'expiration des offres et les stats marche.
 
 ## Images
 

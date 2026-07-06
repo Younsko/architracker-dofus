@@ -7,6 +7,7 @@ create table profiles (
   display_name text,
   server text,
   contact text,
+  contact_type text default 'discord',
   bio text,
   avatar text default 'dofus-ocre',
   is_public boolean default false
@@ -32,6 +33,7 @@ select
   display_name,
   server,
   contact,
+  contact_type,
   bio,
   avatar,
   updated_at,
@@ -83,6 +85,9 @@ create table trades (
   monster_id text not null,
   offer_type text not null, -- 'have' or 'want'
   contact text not null,
+  contact_type text default 'discord',
+  expires_at timestamp with time zone,
+  updated_at timestamp with time zone default timezone('utc'::text, now()) not null,
   created_at timestamp with time zone default timezone('utc'::text, now()) not null
 );
 

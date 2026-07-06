@@ -2,6 +2,8 @@ import { supabase } from '../data/supabase.js';
 import { renderContactChip } from '../data/contact.js';
 import { renderServerBadge } from '../data/serverMeta.js';
 
+const HIDDEN_TRADES_KEY = 'architracker_hidden_trades_v1';
+
 function escapeHtml(value) {
     return String(value ?? '')
         .replace(/&/g, '&amp;')
@@ -20,6 +22,26 @@ function formatTradeDate(value) {
     }).format(new Date(value));
 }
 
+function isMissingColumn(error) {
+    const message = `${error?.code || ''} ${error?.message || ''}`;
+    return message.includes('42703') || message.toLowerCase().includes('column');
+}
+
+function addDays(days) {
+    const date = new Date();
+    date.setDate(date.getDate() + Number(days || 14));
+    return date.toISOString();
+}
+
+function isTradeExpired(trade) {
+    return trade.expires_at ? new Date(trade.expires_at).getTime() < Date.now() : false;
+}
+
+function formatExpiry(value) {
+    if (!value) return 'Sans expiration';
+    return `Expire le ${formatTradeDate(value)}`;
+}
+
 export function setupExchangeComponent(state, elements, allMonsters) {
     const {
         exchangeView, myOffersEl, globalOffersEl, serverSelect,
@@ -32,6 +54,7 @@ export function setupExchangeComponent(state, elements, allMonsters) {
         type: 'all',
         sort: 'recent'
     };
+    const hiddenTrades = new Set(JSON.parse(localStorage.getItem(HIDDEN_TRADES_KEY) || '[]'));
 
     function getMonster(monsterId) {
         return allMonsters.find(m => m.id === Number(monsterId));
@@ -63,25 +86,45 @@ export function setupExchangeComponent(state, elements, allMonsters) {
         const ids = [...new Set(trades.map(trade => trade.user_id).filter(Boolean))];
         if (!ids.length) return new Map();
 
-        const { data, error } = await supabase
+        let { data, error } = await supabase
             .from('profile_cards')
-            .select('id, display_name, server, contact, avatar, owned_count, updated_at')
+            .select('id, display_name, server, contact, contact_type, avatar, owned_count, updated_at')
             .in('id', ids);
+
+        if (error && isMissingColumn(error)) {
+            const result = await supabase
+                .from('profile_cards')
+                .select('id, display_name, server, contact, avatar, owned_count, updated_at')
+                .in('id', ids);
+            data = result.data;
+            error = result.error;
+        }
 
         if (error) return new Map();
         return new Map((data || []).map(profile => [profile.id, profile]));
     }
 
-    async function createTrade(monsterId, type, contact) {
+    async function createTrade(monsterId, type, contact, contactType, durationDays) {
         if (!state.user || !state.server) return;
 
-        const { error } = await supabase.from('trades').insert({
+        const payload = {
             user_id: state.user.id,
             server: state.server,
             monster_id: monsterId,
             offer_type: type,
-            contact
-        });
+            contact,
+            contact_type: contactType,
+            expires_at: addDays(durationDays),
+            updated_at: new Date().toISOString()
+        };
+
+        let { error } = await supabase.from('trades').insert(payload);
+
+        if (error && isMissingColumn(error)) {
+            const { contact_type, expires_at, updated_at, ...legacyPayload } = payload;
+            const result = await supabase.from('trades').insert(legacyPayload);
+            error = result.error;
+        }
 
         if (error) {
             alert('Erreur lors de la publication : ' + error.message);
@@ -108,16 +151,25 @@ export function setupExchangeComponent(state, elements, allMonsters) {
         }
     }
 
+    function hideTrade(tradeId) {
+        hiddenTrades.add(String(tradeId));
+        localStorage.setItem(HIDDEN_TRADES_KEY, JSON.stringify([...hiddenTrades]));
+        renderExchange();
+    }
+
     function filterTrades(trades) {
         const query = filters.search.trim().toLowerCase();
         const filtered = trades.filter(trade => {
             const monster = getMonster(trade.monster_id);
+            if (hiddenTrades.has(String(trade.id))) return false;
+            if (isTradeExpired(trade)) return false;
             if (filters.type !== 'all' && trade.offer_type !== filters.type) return false;
             if (!query) return true;
             return [
                 monster?.name,
                 monster?.type,
                 trade.contact,
+                trade.contact_type,
                 trade.server
             ].some(value => String(value || '').toLowerCase().includes(query));
         });
@@ -127,8 +179,16 @@ export function setupExchangeComponent(state, elements, allMonsters) {
             if (filters.sort === 'monster') {
                 return (getMonster(a.monster_id)?.name || '').localeCompare(getMonster(b.monster_id)?.name || '');
             }
-            return new Date(b.created_at) - new Date(a.created_at);
+            return new Date(b.updated_at || b.created_at) - new Date(a.updated_at || a.created_at);
         });
+    }
+
+    function getMatchLabel(trade, isOwner) {
+        if (isOwner) return '';
+        const monsterId = Number(trade.monster_id);
+        if (trade.offer_type === 'have' && !state.owned.has(monsterId)) return 'Utile mission';
+        if (trade.offer_type === 'want' && state.owned.has(monsterId)) return 'Tu peux aider';
+        return '';
     }
 
     function renderTradeItem(trade, isOwner = false, profileMap = new Map()) {
@@ -138,6 +198,9 @@ export function setupExchangeComponent(state, elements, allMonsters) {
         const profile = profileMap.get(trade.user_id);
         const playerName = profile?.display_name || 'Joueur';
         const playerContact = trade.contact || profile?.contact || 'Pas de contact';
+        const contactType = trade.contact_type || profile?.contact_type || '';
+        const matchLabel = getMatchLabel(trade, isOwner);
+        const activeDate = trade.updated_at || trade.created_at;
 
         return `
             <div class="trade-item">
@@ -151,12 +214,15 @@ export function setupExchangeComponent(state, elements, allMonsters) {
                     </div>
                     <div class="trade-item__meta">
                         <span class="trade-player">${escapeHtml(playerName)}</span>
-                        ${renderContactChip(playerContact, { compact: true })}
-                        <small>${formatTradeDate(trade.created_at)}</small>
+                        ${renderContactChip(playerContact, { compact: true, type: contactType })}
+                        <small>Actif ${formatTradeDate(activeDate)}</small>
+                        <small>${escapeHtml(formatExpiry(trade.expires_at))}</small>
                     </div>
                 </div>
                 <div class="trade-item__actions">
+                    ${matchLabel ? `<span class="trade-match">${escapeHtml(matchLabel)}</span>` : ''}
                     <span class="trade-label ${typeClass}">${typeLabel}</span>
+                    ${!isOwner ? `<button class="btn-hide" data-id="${trade.id}" title="Masquer cette offre">Masquer</button>` : ''}
                     ${isOwner ? `<button class="btn-delete" data-id="${trade.id}" title="Supprimer">×</button>` : ''}
                 </div>
             </div>
@@ -198,6 +264,10 @@ export function setupExchangeComponent(state, elements, allMonsters) {
         globalOffersEl.innerHTML = otherTrades.length > 0
             ? otherTrades.map(t => renderTradeItem(t, false, profileMap)).join('')
             : '<p class="empty-msg">Aucune offre sur ce serveur</p>';
+
+        globalOffersEl.querySelectorAll('.btn-hide').forEach(btn => {
+            btn.addEventListener('click', () => hideTrade(btn.dataset.id));
+        });
     }
 
     btnAddOffer?.addEventListener('click', () => {
@@ -215,7 +285,9 @@ export function setupExchangeComponent(state, elements, allMonsters) {
         createTrade(
             document.getElementById('tradeMonster').value,
             document.getElementById('tradeType').value,
-            document.getElementById('tradeContact').value
+            document.getElementById('tradeContact').value,
+            document.getElementById('tradeContactType').value,
+            document.getElementById('tradeDuration').value
         );
     });
 

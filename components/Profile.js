@@ -1,6 +1,7 @@
 import { DEFAULT_PROFILE, getProfile, saveProfile } from '../data/profile.js';
 import { renderServerBadge } from '../data/serverMeta.js';
 import { getLocalMissions, getOwnedIds, updateMissionDetails } from '../data/storage.js';
+import { CONTACT_TYPES } from '../data/contact.js';
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -80,6 +81,12 @@ export function setupProfileComponent(state, elements, allMonsters, servers) {
           <input name="display_name" maxlength="32" value="${escapeHtml(merged.display_name || '')}" placeholder="Ex: Younsko">
         </label>
         <label>
+          Type de contact
+          <select name="contact_type">
+            ${CONTACT_TYPES.map(type => `<option value="${escapeHtml(type.value)}" ${merged.contact_type === type.value ? 'selected' : ''}>${escapeHtml(type.label)}</option>`).join('')}
+          </select>
+        </label>
+        <label>
           Contact échange
           <input name="contact" maxlength="64" value="${escapeHtml(merged.contact || '')}" placeholder="Discord, pseudo en jeu...">
         </label>
@@ -114,6 +121,7 @@ export function setupProfileComponent(state, elements, allMonsters, servers) {
           display_name: form.get('display_name'),
           server: form.get('mission_server'),
           contact: form.get('contact'),
+          contact_type: form.get('contact_type'),
           bio: form.get('bio'),
           avatar: 'dofus-ocre',
           is_public: false

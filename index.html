@@ -7,9 +7,12 @@
   <meta name="description" content="ArchiTracker aide les joueurs Dofus à suivre la quête de l'Éternelle Moisson, cocher les archimonstres, retrouver les boss et publier des offres d'échange par serveur.">
   <meta name="keywords" content="Architracker, Dofus Ocre, Éternelle Moisson, archimonstres, Dofus, DofusDB, échange archimonstre, Metamob alternative">
   <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#d4a853">
+  <link rel="canonical" href="https://architracker.netlify.app/">
   <meta property="og:title" content="ArchiTracker - Tracker Dofus Ocre">
   <meta property="og:description" content="Suivi visuel de l'Éternelle Moisson, marché d'échanges et profils joueurs par serveur Dofus.">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="https://architracker.netlify.app/">
   <meta property="og:image" content="/logo.png">
   <meta name="twitter:card" content="summary">
   <title>ArchiTracker | Tracker Dofus Ocre et archimonstres</title>
@@ -240,6 +243,23 @@
         <div class="form-group">
           <label for="tradeContact">Contact</label>
           <input type="text" id="tradeContact" class="search__input" placeholder="discord:youns, @pseudo, pseudo IG..." autocomplete="off" required>
+        </div>
+        <div class="form-group">
+          <label for="tradeContactType">Type de contact</label>
+          <select id="tradeContactType" class="filter-select" required>
+            <option value="discord">Discord</option>
+            <option value="game">Pseudo jeu</option>
+            <option value="mail">Mail</option>
+            <option value="other">Autre</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="tradeDuration">Duree de l'offre</label>
+          <select id="tradeDuration" class="filter-select" required>
+            <option value="7">7 jours</option>
+            <option value="14" selected>14 jours</option>
+            <option value="30">30 jours</option>
+          </select>
         </div>
         <div class="modal__actions">
           <button type="button" class="modal__btn modal__btn--cancel" id="tradeClose">Annuler</button>
