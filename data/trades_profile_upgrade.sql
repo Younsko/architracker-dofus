@@ -2,7 +2,8 @@
 -- Adds structured contacts and active offer expiry without deleting existing data.
 
 alter table if exists public.profiles
-  add column if not exists contact_type text default 'discord';
+  add column if not exists contact_type text default 'discord',
+  add column if not exists contacts jsonb default '[]'::jsonb;
 
 alter table if exists public.trades
   add column if not exists contact_type text default 'discord',
@@ -25,6 +26,7 @@ select
   server,
   contact,
   contact_type,
+  contacts,
   bio,
   avatar,
   updated_at,

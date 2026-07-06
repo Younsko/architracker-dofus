@@ -106,8 +106,9 @@ const guideNext = document.getElementById('guideNext');
 let authComp, exchangeComp, profileComp, adminComp;
 let currentGuideStep = 0;
 let guideResizeHandler = null;
+let activeGuideSteps = [];
 
-const GUIDE_STEPS = [
+const PUBLIC_GUIDE_STEPS = [
   {
     selector: '#welcomePanel',
     title: 'Commencer vite',
@@ -140,9 +141,48 @@ const GUIDE_STEPS = [
     before: () => switchTab('exchange')
   },
   {
-    selector: '#btnAccount',
-    title: 'Setup du profil',
-    text: 'Cree ton compte, ajoute ton pseudo, ton serveur, ta bio, ton contact et maintenant ta photo de profil compressee.'
+    selector: '#welcomeAccount',
+    title: 'Creer le compte',
+    text: 'Le compte sert a garder tes missions, ton serveur et tes offres synchronises.'
+  }
+];
+
+const ONBOARDING_GUIDE_STEPS = [
+  {
+    selector: '.profile-setup-notice',
+    title: 'Finalise ton setup',
+    text: 'Ta progression est deja gardee. Il manque juste les infos joueur pour que le marche, les missions et ladmin soient propres.',
+    before: () => switchTab('profile')
+  },
+  {
+    selector: 'select[name="mission_server"]',
+    title: 'Choisis le serveur',
+    text: 'Le serveur est lie a la mission active. Cest ce qui permet dafficher les bonnes offres et de filtrer le marche.',
+    before: () => switchTab('profile')
+  },
+  {
+    selector: '.profile-name-input',
+    title: 'Ajoute ton pseudo',
+    text: 'Mets ton pseudo joueur, pas ton email. Les autres joueurs verront seulement les infos utiles aux echanges.',
+    before: () => switchTab('profile')
+  },
+  {
+    selector: '.contact-list',
+    title: 'Renseigne ton contact',
+    text: 'Choisis dabord le type de contact, puis ajoute Discord, pseudo jeu, mail ou autre. Il sera affiche proprement sur les offres.',
+    before: () => switchTab('profile')
+  },
+  {
+    selector: '.profile-avatar-button',
+    title: 'Personnalise ton profil',
+    text: 'Tu peux ajouter une photo. Elle est recadree et compressee dans le navigateur avant sauvegarde.',
+    before: () => switchTab('profile')
+  },
+  {
+    selector: '#profileForm .btn--primary',
+    title: 'Enregistre',
+    text: 'Une fois le profil sauve, tu peux suivre plusieurs missions et publier tes offres sans perdre ta progression.',
+    before: () => switchTab('profile')
   }
 ];
 
@@ -212,9 +252,10 @@ function setupAuth() {
   onAuthStateChange(async (event, user) => {
     state.user = user;
     if (user) {
-      btnAccount.textContent = 'Déconnexion';
       btnAccount.classList.remove('btn--primary');
       btnAccount.classList.add('btn--danger');
+      btnAccount.setAttribute('aria-label', 'Deconnexion');
+      btnAccount.setAttribute('title', 'Deconnexion');
       applyMissionSync(await syncWithCloud(user, VALID_MONSTER_IDS));
       state.profile = await getProfile(user.id);
       state.profileSetupRequired = needsProfileSetup(state.profile);
@@ -223,9 +264,10 @@ function setupAuth() {
       renderQuestSteps();
       renderMissionSwitcher();
     } else {
-      btnAccount.textContent = 'Mon Compte';
       btnAccount.classList.remove('btn--danger');
       btnAccount.classList.add('btn--primary');
+      btnAccount.setAttribute('aria-label', 'Mon compte');
+      btnAccount.setAttribute('title', 'Mon compte');
       state.profile = null;
       state.profileSetupRequired = false;
     }
@@ -234,7 +276,10 @@ function setupAuth() {
     profileTab.classList.toggle('hidden', !user);
     if (!isAdmin && state.currentTab === 'admin') switchTab('list');
     if (!user && state.currentTab === 'profile') switchTab('list');
-    if (user && state.profileSetupRequired) switchTab('profile');
+    if (user && state.profileSetupRequired) {
+      switchTab('profile');
+      scheduleOnboardingGuide(user.id);
+    }
     authComp.renderAuthForms();
     if (state.currentTab === 'exchange') exchangeComp.renderExchange();
     if (state.currentTab === 'profile') profileComp.renderProfile();
@@ -258,6 +303,19 @@ function needsProfileSetup(profile) {
   const hasContact = Boolean(String(profile?.contact || '').trim());
   const hasServer = Boolean(String(profile?.server || mission?.server || '').trim());
   return !hasName || !hasContact || !hasServer;
+}
+
+function onboardingGuideKey(userId) {
+  return `architracker_onboarding_guide_seen_${userId}`;
+}
+
+function scheduleOnboardingGuide(userId) {
+  if (!userId || localStorage.getItem(onboardingGuideKey(userId)) === 'yes') return;
+  window.setTimeout(() => {
+    if (!state.user || !state.profileSetupRequired) return;
+    localStorage.setItem(onboardingGuideKey(userId), 'yes');
+    openGuide({ type: 'onboarding' });
+  }, 650);
 }
 
 function activeMission() {
@@ -503,8 +561,8 @@ function bindEvents() {
     applyPerformanceMode();
   });
 
-  btnGuide?.addEventListener('click', () => openGuide());
-  welcomeGuide?.addEventListener('click', () => openGuide());
+  btnGuide?.addEventListener('click', () => openGuide({ type: state.profileSetupRequired ? 'onboarding' : 'public' }));
+  welcomeGuide?.addEventListener('click', () => openGuide({ type: 'public' }));
   welcomeAccount?.addEventListener('click', () => authModal.classList.add('active'));
   welcomeDismiss?.addEventListener('click', () => {
     localStorage.setItem('architracker_welcome_dismissed', 'yes');
@@ -514,7 +572,7 @@ function bindEvents() {
   guideSkip?.addEventListener('click', closeGuide);
   guidePrev?.addEventListener('click', () => showGuideStep(currentGuideStep - 1));
   guideNext?.addEventListener('click', () => {
-    if (currentGuideStep >= GUIDE_STEPS.length - 1) closeGuide();
+    if (currentGuideStep >= activeGuideSteps.length - 1) closeGuide();
     else showGuideStep(currentGuideStep + 1);
   });
   guideOverlay?.addEventListener('click', (event) => {
@@ -530,22 +588,31 @@ function bindEvents() {
 
 function getGuideTarget(step) {
   const target = document.querySelector(step.selector);
-  if (target && target.offsetParent !== null) return target;
-  return document.querySelector('#grid .card') || document.querySelector('#questSteps') || document.body;
+  if (target && target.getClientRects().length && target.offsetParent !== null) return target;
+  return document.querySelector('#questSteps') || document.querySelector('.controls') || document.body;
 }
 
 function placeGuideCard(targetRect) {
   const viewportWidth = window.innerWidth;
   const viewportHeight = window.innerHeight;
   const cardWidth = Math.min(360, viewportWidth - 32);
-  const sideSpace = viewportWidth - targetRect.right;
-  const left = sideSpace > cardWidth + 40
-    ? targetRect.right + 20
-    : Math.max(16, Math.min(viewportWidth - cardWidth - 16, targetRect.left));
-  const topCandidate = targetRect.bottom + 18;
-  const top = topCandidate < viewportHeight - 220
-    ? topCandidate
-    : Math.max(16, targetRect.top - 230);
+  const cardHeight = Math.min(250, viewportHeight - 32);
+  const below = targetRect.bottom + 18;
+  const above = targetRect.top - cardHeight - 18;
+  const right = targetRect.right + 18;
+  const leftSide = targetRect.left - cardWidth - 18;
+  let left = Math.max(16, Math.min(viewportWidth - cardWidth - 16, targetRect.left + targetRect.width / 2 - cardWidth / 2));
+  let top = below;
+
+  if (below + cardHeight > viewportHeight - 16 && above > 16) {
+    top = above;
+  } else if (below + cardHeight > viewportHeight - 16 && right + cardWidth < viewportWidth - 16) {
+    left = right;
+    top = Math.max(16, Math.min(viewportHeight - cardHeight - 16, targetRect.top));
+  } else if (below + cardHeight > viewportHeight - 16 && leftSide > 16) {
+    left = leftSide;
+    top = Math.max(16, Math.min(viewportHeight - cardHeight - 16, targetRect.top));
+  }
 
   guideCard.style.width = `${cardWidth}px`;
   guideCard.style.left = `${left}px`;
@@ -554,37 +621,49 @@ function placeGuideCard(targetRect) {
 
 function updateGuidePosition() {
   if (!guideOverlay?.classList.contains('active')) return;
-  const step = GUIDE_STEPS[currentGuideStep];
+  const step = activeGuideSteps[currentGuideStep];
   const target = getGuideTarget(step);
   const rect = target.getBoundingClientRect();
   const padding = 10;
-  guideSpotlight.style.left = `${Math.max(8, rect.left - padding)}px`;
-  guideSpotlight.style.top = `${Math.max(8, rect.top - padding)}px`;
-  guideSpotlight.style.width = `${Math.min(window.innerWidth - 16, rect.width + padding * 2)}px`;
-  guideSpotlight.style.height = `${Math.min(window.innerHeight - 16, rect.height + padding * 2)}px`;
+  const width = Math.max(72, rect.width + padding * 2);
+  const height = Math.max(48, rect.height + padding * 2);
+  guideSpotlight.style.left = `${Math.max(8, Math.min(window.innerWidth - 80, rect.left - padding))}px`;
+  guideSpotlight.style.top = `${Math.max(8, Math.min(window.innerHeight - 56, rect.top - padding))}px`;
+  guideSpotlight.style.width = `${Math.min(window.innerWidth - 16, width)}px`;
+  guideSpotlight.style.height = `${Math.min(window.innerHeight - 16, height)}px`;
   placeGuideCard(rect);
 }
 
 function showGuideStep(index) {
-  currentGuideStep = Math.max(0, Math.min(index, GUIDE_STEPS.length - 1));
-  const step = GUIDE_STEPS[currentGuideStep];
+  currentGuideStep = Math.max(0, Math.min(index, activeGuideSteps.length - 1));
+  const step = activeGuideSteps[currentGuideStep];
   step.before?.();
   requestAnimationFrame(() => {
     const target = getGuideTarget(step);
-    target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
-    window.setTimeout(updateGuidePosition, 260);
+    target.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
+    updateGuidePosition();
   });
 
-  guideStepCount.textContent = `${currentGuideStep + 1} / ${GUIDE_STEPS.length}`;
+  guideStepCount.textContent = `${currentGuideStep + 1} / ${activeGuideSteps.length}`;
   guideTitle.textContent = step.title;
   guideText.textContent = step.text;
   guidePrev.disabled = currentGuideStep === 0;
-  guideNext.textContent = currentGuideStep === GUIDE_STEPS.length - 1 ? 'Terminer' : 'Suivant';
+  guideNext.textContent = currentGuideStep === activeGuideSteps.length - 1 ? 'Terminer' : 'Suivant';
 }
 
-function openGuide(startIndex = 0) {
+function getGuideSteps(type) {
+  if (type === 'onboarding') return ONBOARDING_GUIDE_STEPS;
+  const welcomeVisible = welcomePanel && !welcomePanel.classList.contains('hidden') && welcomePanel.offsetParent !== null;
+  return welcomeVisible ? PUBLIC_GUIDE_STEPS : PUBLIC_GUIDE_STEPS.slice(1);
+}
+
+function openGuide(options = {}) {
+  const type = typeof options === 'string' ? options : options.type;
+  const startIndex = typeof options === 'number' ? options : options.startIndex || 0;
+  activeGuideSteps = getGuideSteps(type);
   guideOverlay?.classList.add('active');
   guideOverlay?.setAttribute('aria-hidden', 'false');
+  closeGuideListeners();
   guideResizeHandler = () => updateGuidePosition();
   window.addEventListener('resize', guideResizeHandler);
   window.addEventListener('scroll', guideResizeHandler, true);
@@ -594,6 +673,10 @@ function openGuide(startIndex = 0) {
 function closeGuide() {
   guideOverlay?.classList.remove('active');
   guideOverlay?.setAttribute('aria-hidden', 'true');
+  closeGuideListeners();
+}
+
+function closeGuideListeners() {
   if (guideResizeHandler) {
     window.removeEventListener('resize', guideResizeHandler);
     window.removeEventListener('scroll', guideResizeHandler, true);
@@ -603,12 +686,22 @@ function closeGuide() {
 
 function applyTheme() {
   document.documentElement.dataset.theme = state.theme;
-  if (btnTheme) btnTheme.textContent = state.theme === 'light' ? 'Mode sombre' : 'Mode clair';
+  if (btnTheme) {
+    const label = state.theme === 'light' ? 'Mode sombre' : 'Mode clair';
+    btnTheme.setAttribute('aria-label', label);
+    btnTheme.setAttribute('title', label);
+    btnTheme.dataset.state = state.theme;
+  }
 }
 
 function applyPerformanceMode() {
   document.documentElement.classList.toggle('performance-mode', state.performanceMode);
-  if (btnPerformance) btnPerformance.textContent = state.performanceMode ? 'Mode visuel' : 'Mode fluide';
+  if (btnPerformance) {
+    const label = state.performanceMode ? 'Mode visuel' : 'Mode fluide';
+    btnPerformance.setAttribute('aria-label', label);
+    btnPerformance.setAttribute('title', label);
+    btnPerformance.dataset.state = state.performanceMode ? 'fluid' : 'visual';
+  }
 }
 
 function switchTab(tabName) {

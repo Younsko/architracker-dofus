@@ -8,6 +8,7 @@ create table profiles (
   server text,
   contact text,
   contact_type text default 'discord',
+  contacts jsonb default '[]'::jsonb,
   bio text,
   avatar text default 'dofus-ocre',
   is_public boolean default false
@@ -34,6 +35,7 @@ select
   server,
   contact,
   contact_type,
+  contacts,
   bio,
   avatar,
   updated_at,
