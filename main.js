@@ -69,6 +69,7 @@ const btnMissionDelete = document.getElementById('btnMissionDelete');
 const btnExport = document.getElementById('btnExport');
 const btnImport = document.getElementById('btnImport');
 const btnAccount = document.getElementById('btnAccount');
+const btnGuide = document.getElementById('btnGuide');
 const btnTheme = document.getElementById('btnTheme');
 const btnPerformance = document.getElementById('btnPerformance');
 const authModal = document.getElementById('authModal');
@@ -86,8 +87,62 @@ const adminTab = document.getElementById('adminTab');
 const profileTab = document.getElementById('profileTab');
 const myOffersEl = document.getElementById('exchangeOffers');
 const globalOffersEl = document.getElementById('globalOffers');
+const welcomePanel = document.getElementById('welcomePanel');
+const welcomeAccount = document.getElementById('welcomeAccount');
+const welcomeGuide = document.getElementById('welcomeGuide');
+const welcomeDismiss = document.getElementById('welcomeDismiss');
+const guideOverlay = document.getElementById('guideOverlay');
+const guideSpotlight = document.getElementById('guideSpotlight');
+const guideCard = document.getElementById('guideCard');
+const guideStepCount = document.getElementById('guideStepCount');
+const guideTitle = document.getElementById('guideTitle');
+const guideText = document.getElementById('guideText');
+const guideSkip = document.getElementById('guideSkip');
+const guidePrev = document.getElementById('guidePrev');
+const guideNext = document.getElementById('guideNext');
 
 let authComp, exchangeComp, profileComp, adminComp;
+let currentGuideStep = 0;
+let guideResizeHandler = null;
+
+const GUIDE_STEPS = [
+  {
+    selector: '#welcomePanel',
+    title: 'Commencer vite',
+    text: 'La liste reste accessible sans compte. Le compte sert surtout a synchroniser, gerer plusieurs missions et publier des offres.'
+  },
+  {
+    selector: '#questSteps',
+    title: 'Suivre les etapes',
+    text: 'Chaque numero correspond a une etape Ocre. Clique dessus pour isoler les captures de cette etape.'
+  },
+  {
+    selector: '.controls',
+    title: 'Filtrer sans perdre de temps',
+    text: 'Recherche un monstre, limite aux boss ou archimonstres, puis affiche uniquement les captures possedees ou manquantes.'
+  },
+  {
+    selector: '#grid .card',
+    title: 'Cocher une capture',
+    text: 'Clique une carte pour la marquer comme capturee. La progression de la mission active se met a jour tout de suite.'
+  },
+  {
+    selector: '#missionSwitcher',
+    title: 'Plusieurs missions',
+    text: 'Cree une mission par compte/personnage. Chaque mission garde son serveur et sa progression.'
+  },
+  {
+    selector: '.tab-btn[data-tab="exchange"]',
+    title: 'Marché et contacts',
+    text: 'Le marche sert a publier ce que tu as ou recherches, avec un contact structure comme Discord, pseudo jeu ou mail.',
+    before: () => switchTab('exchange')
+  },
+  {
+    selector: '#btnAccount',
+    title: 'Setup du profil',
+    text: 'Cree ton compte, ajoute ton pseudo, ton serveur, ta bio, ton contact et maintenant ta photo de profil compressee.'
+  }
+];
 
 // Initialize
 function init() {
@@ -101,6 +156,7 @@ function init() {
   renderQuestSteps();
   render();
   updateProgress();
+  renderWelcomePanel();
   document.body.classList.add('loaded');
 }
 
@@ -177,7 +233,16 @@ function setupAuth() {
     if (state.currentTab === 'exchange') exchangeComp.renderExchange();
     if (state.currentTab === 'profile') profileComp.renderProfile();
     if (state.currentTab === 'admin') adminComp.renderAdmin();
+    renderWelcomePanel();
   });
+}
+
+function shouldShowWelcome() {
+  return !state.user && localStorage.getItem('architracker_welcome_dismissed') !== 'yes';
+}
+
+function renderWelcomePanel() {
+  welcomePanel?.classList.toggle('hidden', !shouldShowWelcome());
 }
 
 function activeMission() {
@@ -422,6 +487,103 @@ function bindEvents() {
     localStorage.setItem('architracker_performance', state.performanceMode ? 'on' : 'off');
     applyPerformanceMode();
   });
+
+  btnGuide?.addEventListener('click', () => openGuide());
+  welcomeGuide?.addEventListener('click', () => openGuide());
+  welcomeAccount?.addEventListener('click', () => authModal.classList.add('active'));
+  welcomeDismiss?.addEventListener('click', () => {
+    localStorage.setItem('architracker_welcome_dismissed', 'yes');
+    renderWelcomePanel();
+  });
+
+  guideSkip?.addEventListener('click', closeGuide);
+  guidePrev?.addEventListener('click', () => showGuideStep(currentGuideStep - 1));
+  guideNext?.addEventListener('click', () => {
+    if (currentGuideStep >= GUIDE_STEPS.length - 1) closeGuide();
+    else showGuideStep(currentGuideStep + 1);
+  });
+  guideOverlay?.addEventListener('click', (event) => {
+    if (event.target === guideOverlay) closeGuide();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (!guideOverlay?.classList.contains('active')) return;
+    if (event.key === 'Escape') closeGuide();
+    if (event.key === 'ArrowRight') guideNext?.click();
+    if (event.key === 'ArrowLeft') guidePrev?.click();
+  });
+}
+
+function getGuideTarget(step) {
+  const target = document.querySelector(step.selector);
+  if (target && target.offsetParent !== null) return target;
+  return document.querySelector('#grid .card') || document.querySelector('#questSteps') || document.body;
+}
+
+function placeGuideCard(targetRect) {
+  const viewportWidth = window.innerWidth;
+  const viewportHeight = window.innerHeight;
+  const cardWidth = Math.min(360, viewportWidth - 32);
+  const sideSpace = viewportWidth - targetRect.right;
+  const left = sideSpace > cardWidth + 40
+    ? targetRect.right + 20
+    : Math.max(16, Math.min(viewportWidth - cardWidth - 16, targetRect.left));
+  const topCandidate = targetRect.bottom + 18;
+  const top = topCandidate < viewportHeight - 220
+    ? topCandidate
+    : Math.max(16, targetRect.top - 230);
+
+  guideCard.style.width = `${cardWidth}px`;
+  guideCard.style.left = `${left}px`;
+  guideCard.style.top = `${top}px`;
+}
+
+function updateGuidePosition() {
+  if (!guideOverlay?.classList.contains('active')) return;
+  const step = GUIDE_STEPS[currentGuideStep];
+  const target = getGuideTarget(step);
+  const rect = target.getBoundingClientRect();
+  const padding = 10;
+  guideSpotlight.style.left = `${Math.max(8, rect.left - padding)}px`;
+  guideSpotlight.style.top = `${Math.max(8, rect.top - padding)}px`;
+  guideSpotlight.style.width = `${Math.min(window.innerWidth - 16, rect.width + padding * 2)}px`;
+  guideSpotlight.style.height = `${Math.min(window.innerHeight - 16, rect.height + padding * 2)}px`;
+  placeGuideCard(rect);
+}
+
+function showGuideStep(index) {
+  currentGuideStep = Math.max(0, Math.min(index, GUIDE_STEPS.length - 1));
+  const step = GUIDE_STEPS[currentGuideStep];
+  step.before?.();
+  requestAnimationFrame(() => {
+    const target = getGuideTarget(step);
+    target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+    window.setTimeout(updateGuidePosition, 260);
+  });
+
+  guideStepCount.textContent = `${currentGuideStep + 1} / ${GUIDE_STEPS.length}`;
+  guideTitle.textContent = step.title;
+  guideText.textContent = step.text;
+  guidePrev.disabled = currentGuideStep === 0;
+  guideNext.textContent = currentGuideStep === GUIDE_STEPS.length - 1 ? 'Terminer' : 'Suivant';
+}
+
+function openGuide(startIndex = 0) {
+  guideOverlay?.classList.add('active');
+  guideOverlay?.setAttribute('aria-hidden', 'false');
+  guideResizeHandler = () => updateGuidePosition();
+  window.addEventListener('resize', guideResizeHandler);
+  window.addEventListener('scroll', guideResizeHandler, true);
+  showGuideStep(startIndex);
+}
+
+function closeGuide() {
+  guideOverlay?.classList.remove('active');
+  guideOverlay?.setAttribute('aria-hidden', 'true');
+  if (guideResizeHandler) {
+    window.removeEventListener('resize', guideResizeHandler);
+    window.removeEventListener('scroll', guideResizeHandler, true);
+    guideResizeHandler = null;
+  }
 }
 
 function applyTheme() {

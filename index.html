@@ -48,6 +48,7 @@
       </div>
 
       <div class="header__actions">
+        <button class="btn btn--secondary" id="btnGuide" type="button">Guide</button>
         <button class="btn btn--secondary" id="btnTheme" type="button">Mode clair</button>
         <button class="btn btn--secondary" id="btnPerformance" type="button">Mode fluide</button>
         <button class="btn btn--secondary" id="btnExport" type="button">Exporter</button>
@@ -72,6 +73,29 @@
       </div>
     </div>
   </header>
+
+  <section class="welcome-panel" id="welcomePanel">
+    <div class="container welcome-panel__inner">
+      <div class="welcome-panel__media">
+        <img src="/logo.png" alt="" width="96" height="96">
+      </div>
+      <div class="welcome-panel__content">
+        <p class="welcome-panel__eyebrow">Tracker Dofus Ocre</p>
+        <h2>Ta quête de l'Éternelle Moisson, claire dès la première capture.</h2>
+        <p>Explore la liste sans compte, puis connecte-toi pour synchroniser tes missions, choisir ton serveur, créer ton profil et publier des échanges.</p>
+        <div class="welcome-panel__actions">
+          <button class="btn btn--primary" id="welcomeAccount" type="button">Créer mon compte</button>
+          <button class="btn btn--secondary" id="welcomeGuide" type="button">Voir le guide</button>
+          <button class="btn btn--ghost" id="welcomeDismiss" type="button">Continuer sans compte</button>
+        </div>
+      </div>
+      <div class="welcome-panel__stats" aria-label="Résumé ArchiTracker">
+        <span><strong>338</strong> captures</span>
+        <span><strong>19</strong> étapes</span>
+        <span><strong>Multi</strong> missions</span>
+      </div>
+    </div>
+  </section>
 
   <section class="quest-steps">
     <div class="container">
@@ -266,6 +290,20 @@
           <button type="submit" class="modal__btn modal__btn--confirm">Publier</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <div class="guide-overlay" id="guideOverlay" aria-hidden="true">
+    <div class="guide-spotlight" id="guideSpotlight"></div>
+    <div class="guide-card" id="guideCard" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+      <div class="guide-card__step" id="guideStepCount">1 / 7</div>
+      <h2 id="guideTitle">Bienvenue sur ArchiTracker</h2>
+      <p id="guideText">Suis le guide pour comprendre le flux principal.</p>
+      <div class="guide-card__actions">
+        <button class="modal__btn modal__btn--cancel" id="guideSkip" type="button">Fermer</button>
+        <button class="modal__btn modal__btn--cancel" id="guidePrev" type="button">Précédent</button>
+        <button class="modal__btn modal__btn--confirm" id="guideNext" type="button">Suivant</button>
+      </div>
     </div>
   </div>
 

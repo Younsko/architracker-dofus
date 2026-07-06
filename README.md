@@ -16,6 +16,7 @@ ArchiTracker permet de cocher les captures necessaires a l'obtention du Dofus Oc
 - **Marche / echanges** par serveur.
 - **Contacts structures** pour les echanges : Discord, pseudo jeu, mail ou autre.
 - **Offres actives** avec expiration et masquage local.
+- **Onboarding visuel** avec guide pas-a-pas et profil personnalisable.
 - **Sauvegarde automatique** locale et cloud.
 
 ## Migrations Supabase utiles
