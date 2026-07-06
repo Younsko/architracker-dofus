@@ -22,6 +22,7 @@ import { setupExchangeComponent } from './components/Exchange.js';
 import { isAdminUser, setupAdminComponent } from './components/Admin.js';
 import { setupProfileComponent } from './components/Profile.js';
 import { getServerGroup, renderServerCard, SERVER_GROUPS } from './data/serverMeta.js';
+import { getProfile } from './data/profile.js';
 
 // Consolidate all monsters for tracking
 const ALL_MONSTERS = [...(ALL_DATA || [])];
@@ -44,6 +45,7 @@ let state = {
   currentTab: 'list',
   user: null,
   profile: null,
+  profileSetupRequired: false,
   theme: storedTheme || systemTheme,
   performanceMode: localStorage.getItem('architracker_performance') === 'on',
   server: localStorage.getItem('dofus_server') || ''
@@ -214,6 +216,8 @@ function setupAuth() {
       btnAccount.classList.remove('btn--primary');
       btnAccount.classList.add('btn--danger');
       applyMissionSync(await syncWithCloud(user, VALID_MONSTER_IDS));
+      state.profile = await getProfile(user.id);
+      state.profileSetupRequired = needsProfileSetup(state.profile);
       render();
       updateProgress();
       renderQuestSteps();
@@ -223,12 +227,14 @@ function setupAuth() {
       btnAccount.classList.remove('btn--danger');
       btnAccount.classList.add('btn--primary');
       state.profile = null;
+      state.profileSetupRequired = false;
     }
     const isAdmin = isAdminUser(user);
     adminTab.classList.toggle('hidden', !isAdmin);
     profileTab.classList.toggle('hidden', !user);
     if (!isAdmin && state.currentTab === 'admin') switchTab('list');
     if (!user && state.currentTab === 'profile') switchTab('list');
+    if (user && state.profileSetupRequired) switchTab('profile');
     authComp.renderAuthForms();
     if (state.currentTab === 'exchange') exchangeComp.renderExchange();
     if (state.currentTab === 'profile') profileComp.renderProfile();
@@ -243,6 +249,15 @@ function shouldShowWelcome() {
 
 function renderWelcomePanel() {
   welcomePanel?.classList.toggle('hidden', !shouldShowWelcome());
+}
+
+function needsProfileSetup(profile) {
+  if (!state.user) return false;
+  const mission = activeMission();
+  const hasName = Boolean(String(profile?.display_name || '').trim());
+  const hasContact = Boolean(String(profile?.contact || '').trim());
+  const hasServer = Boolean(String(profile?.server || mission?.server || '').trim());
+  return !hasName || !hasContact || !hasServer;
 }
 
 function activeMission() {

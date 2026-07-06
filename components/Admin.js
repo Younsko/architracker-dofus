@@ -29,6 +29,11 @@ function isMissingColumn(error) {
     return message.includes('42703') || message.toLowerCase().includes('column');
 }
 
+function isMissingRelationOrPolicy(error) {
+    const message = `${error?.code || ''} ${error?.message || ''}`.toLowerCase();
+    return message.includes('42p01') || message.includes('permission denied') || message.includes('missions');
+}
+
 function isTradeExpired(trade) {
     return trade.expires_at ? new Date(trade.expires_at).getTime() < Date.now() : false;
 }
@@ -80,8 +85,57 @@ export function setupAdminComponent(state, elements, allMonsters) {
         return data || [];
     }
 
-    function renderStats(trades, profiles) {
-        const activeProfiles = profiles.filter(p => countValidOwned(p.owned_ids) > 0).length;
+    async function fetchMissions() {
+        const { data, error } = await supabase
+            .from('missions')
+            .select('id, user_id, name, server, owned_ids, updated_at')
+            .order('updated_at', { ascending: false });
+
+        if (error) {
+            if (isMissingRelationOrPolicy(error)) {
+                console.warn('Admin missions unavailable:', error.message);
+                return [];
+            }
+            throw error;
+        }
+
+        return data || [];
+    }
+
+    function groupMissionsByUser(missions) {
+        return missions.reduce((map, mission) => {
+            const list = map.get(mission.user_id) || [];
+            list.push(mission);
+            map.set(mission.user_id, list);
+            return map;
+        }, new Map());
+    }
+
+    function getProfileCompletion(profile, missions = []) {
+        const bestMission = missions.reduce((best, mission) => {
+            return countValidOwned(mission.owned_ids) > countValidOwned(best?.owned_ids) ? mission : best;
+        }, missions[0] || null);
+        const ownedCount = Math.max(countValidOwned(profile.owned_ids), countValidOwned(bestMission?.owned_ids));
+        const server = profile.server || bestMission?.server || '';
+        const name = profile.display_name || `Joueur ${String(profile.id).slice(0, 8)}`;
+        const missing = [
+            !profile.display_name && 'pseudo',
+            !server && 'serveur',
+            !profile.contact && 'contact'
+        ].filter(Boolean);
+
+        return { name, server, ownedCount, bestMission, missing };
+    }
+
+    function renderStats(trades, profiles, missionsByUser) {
+        const activeProfiles = profiles.filter(profile => {
+            const missions = missionsByUser.get(profile.id) || [];
+            return getProfileCompletion(profile, missions).ownedCount > 0;
+        }).length;
+        const incompleteProfiles = profiles.filter(profile => {
+            const missions = missionsByUser.get(profile.id) || [];
+            return getProfileCompletion(profile, missions).missing.length > 0;
+        }).length;
         const activeTrades = trades.filter(trade => !isTradeExpired(trade));
         const haveCount = activeTrades.filter(t => t.offer_type === 'have').length;
         const wantCount = activeTrades.filter(t => t.offer_type === 'want').length;
@@ -89,6 +143,7 @@ export function setupAdminComponent(state, elements, allMonsters) {
         adminStats.innerHTML = `
             <div class="admin-card"><span>Profils</span><strong>${profiles.length}</strong></div>
             <div class="admin-card"><span>Actifs</span><strong>${activeProfiles}</strong></div>
+            <div class="admin-card"><span>Setup incomplet</span><strong>${incompleteProfiles}</strong></div>
             <div class="admin-card"><span>Offres actives</span><strong>${activeTrades.length}</strong></div>
             <div class="admin-card"><span>Dispo / Want</span><strong>${haveCount} / ${wantCount}</strong></div>
         `;
@@ -137,21 +192,26 @@ export function setupAdminComponent(state, elements, allMonsters) {
         }).join('') || '<p class="empty-msg">Aucune offre</p>';
     }
 
-    function renderProfiles(profiles) {
+    function renderProfiles(profiles, missionsByUser) {
         adminProfiles.innerHTML = profiles.length
             ? profiles.map(profile => {
-                const ownedCount = countValidOwned(profile.owned_ids);
-                const name = profile.display_name || `Joueur ${String(profile.id).slice(0, 8)}`;
+                const missions = missionsByUser.get(profile.id) || [];
+                const { name, server, ownedCount, bestMission, missing } = getProfileCompletion(profile, missions);
+                const missionLabel = bestMission
+                    ? `${escapeHtml(bestMission.name)}${missions.length > 1 ? ` +${missions.length - 1}` : ''}`
+                    : 'Mission legacy';
                 return `
                     <div class="admin-row admin-row--profile">
                         <span class="admin-player">
                             <span>
                                 <strong>${escapeHtml(name)}</strong>
+                                <small>${missionLabel}</small>
                                 ${renderContactChip(profile.contact || '', { compact: true, type: profile.contact_type || '' })}
                             </span>
                         </span>
-                        <span>${profile.server ? renderServerBadge(profile.server, { compact: true }) : '<small>Aucun serveur</small>'}</span>
+                        <span>${server ? renderServerBadge(server, { compact: true }) : '<small>Aucun serveur</small>'}</span>
                         <strong>${ownedCount}/${allMonsters.length}</strong>
+                        ${missing.length ? `<span class="admin-status admin-status--warn">Manque ${escapeHtml(missing.join(', '))}</span>` : '<span class="admin-status admin-status--ok">OK</span>'}
                         <small>${formatDate(profile.updated_at)}</small>
                     </div>
                 `;
@@ -168,11 +228,12 @@ export function setupAdminComponent(state, elements, allMonsters) {
         adminStats.innerHTML = '<div class="admin-card admin-card--wide">Chargement...</div>';
 
         try {
-            const [trades, profiles] = await Promise.all([fetchTrades(), fetchProfiles()]);
-            renderStats(trades, profiles);
+            const [trades, profiles, missions] = await Promise.all([fetchTrades(), fetchProfiles(), fetchMissions()]);
+            const missionsByUser = groupMissionsByUser(missions);
+            renderStats(trades, profiles, missionsByUser);
             renderServerStats(trades);
             renderRecentTrades(trades);
-            renderProfiles(profiles);
+            renderProfiles(profiles, missionsByUser);
         } catch (error) {
             renderError(`Impossible de charger les donnees admin : ${error.message}`);
         }

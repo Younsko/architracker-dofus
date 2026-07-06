@@ -37,6 +37,11 @@ create policy "Users can delete their own missions."
   on public.missions for delete
   using (auth.uid() = user_id);
 
+drop policy if exists "Admin can select all missions." on public.missions;
+create policy "Admin can select all missions."
+  on public.missions for select
+  using ((auth.jwt() ->> 'email') = 'hbib6927@gmail.com');
+
 insert into public.missions (user_id, name, server, owned_ids, updated_at)
 select
   p.id,

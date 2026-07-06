@@ -81,8 +81,17 @@ export function setupProfileComponent(state, elements, allMonsters, servers) {
     const missionName = mission?.name || 'Ocre principale';
     const missionServer = mission?.server || merged.server;
     let selectedAvatar = merged.avatar || 'dofus-ocre';
+    const setupNotice = state.profileSetupRequired
+      ? `
+        <div class="profile-setup-notice">
+          <strong>Finalise ton profil</strong>
+          <span>Ta progression est conservee. Ajoute ton pseudo, ton serveur et ton contact pour activer proprement les missions et les echanges.</span>
+        </div>
+      `
+      : '';
 
     profilePanel.innerHTML = `
+      ${setupNotice}
       <div class="profile-card profile-card--editor">
         <div class="profile-card__hero">
           <img class="profile-logo" id="profileAvatarPreview" src="${escapeHtml(avatarSrc(selectedAvatar))}" alt="" width="56" height="56">
@@ -102,18 +111,18 @@ export function setupProfileComponent(state, elements, allMonsters, servers) {
       <form id="profileForm" class="profile-form">
         <label>
           Mission Ocre
-          <input name="mission_name" maxlength="40" value="${escapeHtml(missionName)}" placeholder="Ex: Ocre Hbib, Ocre Panda...">
+          <input name="mission_name" maxlength="40" value="${escapeHtml(missionName)}" placeholder="Ex: Ocre Hbib, Ocre Panda..." required>
         </label>
         <label>
           Serveur de cette mission
-          <select name="mission_server">
+          <select name="mission_server" required>
             <option value="">Choisir un serveur</option>
             ${servers.map(server => `<option value="${escapeHtml(server)}" ${missionServer === server ? 'selected' : ''}>${escapeHtml(server)}</option>`).join('')}
           </select>
         </label>
         <label>
           Pseudo
-          <input name="display_name" maxlength="32" value="${escapeHtml(merged.display_name || '')}" placeholder="Ex: Younsko">
+          <input name="display_name" maxlength="32" value="${escapeHtml(merged.display_name || '')}" placeholder="Ex: Younsko" required>
         </label>
         <label>
           Type de contact
@@ -123,7 +132,7 @@ export function setupProfileComponent(state, elements, allMonsters, servers) {
         </label>
         <label>
           Contact échange
-          <input name="contact" maxlength="64" value="${escapeHtml(merged.contact || '')}" placeholder="Discord, pseudo en jeu...">
+          <input name="contact" maxlength="64" value="${escapeHtml(merged.contact || '')}" placeholder="Discord, pseudo en jeu..." required>
         </label>
         <label class="profile-form__avatar">
           Photo de profil
@@ -169,6 +178,7 @@ export function setupProfileComponent(state, elements, allMonsters, servers) {
           avatar: selectedAvatar,
           is_public: false
         });
+        state.profileSetupRequired = false;
         profileSaveStatus.textContent = 'Profil mis à jour.';
         renderForm(state.profile);
       } catch (error) {

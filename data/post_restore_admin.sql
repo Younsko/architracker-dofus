@@ -11,3 +11,11 @@ create policy "Admin can manage all trades."
   on public.trades for all
   using ((auth.jwt() ->> 'email') = 'hbib6927@gmail.com')
   with check ((auth.jwt() ->> 'email') = 'hbib6927@gmail.com');
+
+do $$
+begin
+  if to_regclass('public.missions') is not null then
+    execute 'drop policy if exists "Admin can select all missions." on public.missions';
+    execute 'create policy "Admin can select all missions." on public.missions for select using ((auth.jwt() ->> ''email'') = ''hbib6927@gmail.com'')';
+  end if;
+end $$;
