@@ -1,7 +1,21 @@
 // Main Application - ArchiTracker
 import './styles/main.css';
 import { ALL_DATA, SERVERS, TOTAL_STEPS } from './data/monsters.js';
-import { getOwnedIds, toggleOwned, resetAll, exportToJson, importFromJson, syncWithCloud, pushToCloud } from './data/storage.js';
+import {
+  createMission,
+  deleteMission,
+  getActiveMission,
+  getActiveMissionId,
+  getLocalMissions,
+  getOwnedIds,
+  toggleOwned,
+  resetAll,
+  exportToJson,
+  importFromJson,
+  syncWithCloud,
+  pushToCloud,
+  selectMission
+} from './data/storage.js';
 import { signIn, signUp, signOut, onAuthStateChange, getCurrentUser } from './data/auth.js';
 import { setupAuthComponent } from './components/Auth.js';
 import { setupExchangeComponent } from './components/Exchange.js';
@@ -20,6 +34,8 @@ const systemTheme = window.matchMedia?.('(prefers-color-scheme: light)').matches
 // State
 let state = {
   owned: getOwnedIds(VALID_MONSTER_IDS),
+  missions: getLocalMissions(VALID_MONSTER_IDS),
+  activeMissionId: getActiveMissionId(getLocalMissions(VALID_MONSTER_IDS)),
   search: '',
   status: 'all',
   type: 'all',
@@ -45,6 +61,9 @@ const modalCancel = document.getElementById('modalCancel');
 const modalConfirm = document.getElementById('modalConfirm');
 const progressCount = document.getElementById('progressCount');
 const progressFill = document.getElementById('progressFill');
+const missionSelect = document.getElementById('missionSelect');
+const btnMissionNew = document.getElementById('btnMissionNew');
+const btnMissionDelete = document.getElementById('btnMissionDelete');
 
 // New Elements
 const btnExport = document.getElementById('btnExport');
@@ -77,6 +96,8 @@ function init() {
   populateFilters();
   bindEvents();
   setupAuth();
+  applyActiveMission();
+  renderMissionSwitcher();
   renderQuestSteps();
   render();
   updateProgress();
@@ -136,10 +157,11 @@ function setupAuth() {
       btnAccount.textContent = 'Déconnexion';
       btnAccount.classList.remove('btn--primary');
       btnAccount.classList.add('btn--danger');
-      state.owned = await syncWithCloud(user, VALID_MONSTER_IDS) || state.owned;
+      applyMissionSync(await syncWithCloud(user, VALID_MONSTER_IDS));
       render();
       updateProgress();
       renderQuestSteps();
+      renderMissionSwitcher();
     } else {
       btnAccount.textContent = 'Mon Compte';
       btnAccount.classList.remove('btn--danger');
@@ -156,6 +178,53 @@ function setupAuth() {
     if (state.currentTab === 'profile') profileComp.renderProfile();
     if (state.currentTab === 'admin') adminComp.renderAdmin();
   });
+}
+
+function activeMission() {
+  return state.missions.find(mission => mission.id === state.activeMissionId) || state.missions[0];
+}
+
+function applyMissionSync(syncResult) {
+  if (!syncResult) return;
+  state.missions = syncResult.missions || getLocalMissions(VALID_MONSTER_IDS);
+  state.activeMissionId = syncResult.activeMissionId || getActiveMissionId(state.missions);
+  state.owned = syncResult.owned || getOwnedIds(VALID_MONSTER_IDS);
+  applyActiveMission();
+}
+
+function applyActiveMission() {
+  state.missions = getLocalMissions(VALID_MONSTER_IDS);
+  state.activeMissionId = getActiveMissionId(state.missions);
+  state.owned = getOwnedIds(VALID_MONSTER_IDS);
+
+  const mission = activeMission() || getActiveMission(VALID_MONSTER_IDS);
+  if (mission?.server) {
+    state.server = mission.server;
+    localStorage.setItem('dofus_server', state.server);
+    if (serverSelect) serverSelect.value = state.server;
+  }
+}
+
+function renderMissionSwitcher() {
+  if (!missionSelect) return;
+  const missions = state.missions.length ? state.missions : getLocalMissions(VALID_MONSTER_IDS);
+  missionSelect.innerHTML = missions.map(mission => {
+    const count = mission.owned_ids?.length || 0;
+    const server = mission.server ? ` - ${mission.server.replace(' (Mono)', '')}` : '';
+    return `<option value="${mission.id}" ${mission.id === state.activeMissionId ? 'selected' : ''}>${mission.name}${server} (${count}/${TOTAL_COUNT})</option>`;
+  }).join('');
+  if (btnMissionDelete) btnMissionDelete.disabled = missions.length <= 1;
+}
+
+function refreshAfterMissionChange() {
+  applyActiveMission();
+  populateFilters();
+  renderMissionSwitcher();
+  renderQuestSteps();
+  render();
+  updateProgress();
+  if (state.currentTab === 'exchange') exchangeComp.renderExchange();
+  if (state.currentTab === 'profile') profileComp.renderProfile();
 }
 
 function populateFilters() {
@@ -276,6 +345,28 @@ function bindEvents() {
     if (state.currentTab === 'profile') profileComp.renderPublicProfiles();
   });
 
+  missionSelect?.addEventListener('change', () => {
+    const mission = selectMission(missionSelect.value, VALID_MONSTER_IDS);
+    if (mission?.server) state.server = mission.server;
+    refreshAfterMissionChange();
+  });
+
+  btnMissionNew?.addEventListener('click', async () => {
+    const defaultName = `Ocre ${state.missions.length + 1}`;
+    const name = window.prompt('Nom de la mission Ocre', defaultName);
+    if (!name || !name.trim()) return;
+    await createMission(name, state.server, VALID_MONSTER_IDS, state.user);
+    refreshAfterMissionChange();
+  });
+
+  btnMissionDelete?.addEventListener('click', async () => {
+    const mission = activeMission();
+    if (!mission || state.missions.length <= 1) return;
+    if (!window.confirm(`Supprimer la mission "${mission.name}" ?`)) return;
+    await deleteMission(mission.id, VALID_MONSTER_IDS, state.user);
+    refreshAfterMissionChange();
+  });
+
   // Export/Import
   btnExport.addEventListener('click', () => exportToJson(state.owned));
   btnImport.addEventListener('click', () => {
@@ -288,9 +379,8 @@ function bindEvents() {
       reader.onload = (re) => {
         try {
           state.owned = importFromJson(re.target.result, VALID_MONSTER_IDS);
-          render();
-          updateProgress();
-          renderQuestSteps();
+          if (state.user) pushToCloud(state.user, state.owned, VALID_MONSTER_IDS);
+          refreshAfterMissionChange();
           alert('Import réussi !');
         } catch (err) {
           alert('Erreur lors de l\'import');
@@ -309,12 +399,14 @@ function bindEvents() {
   btnReset.addEventListener('click', () => modalOverlay.classList.add('active'));
   modalCancel.addEventListener('click', () => modalOverlay.classList.remove('active'));
   modalConfirm.addEventListener('click', () => {
-    state.owned = resetAll();
+    state.owned = resetAll(VALID_MONSTER_IDS);
     modalOverlay.classList.remove('active');
     switchTab('list');
     render();
     updateProgress();
     renderQuestSteps();
+    renderMissionSwitcher();
+    if (state.user) pushToCloud(state.user, state.owned, VALID_MONSTER_IDS);
   });
 
   btnTheme?.addEventListener('click', () => {
@@ -402,6 +494,7 @@ ${m.img ? `<img class="card__image" src="${m.img}" alt="${m.name}" onerror="this
       card.classList.toggle('owned');
       updateProgress();
       renderQuestSteps();
+      renderMissionSwitcher();
       if (state.user) pushToCloud(state.user, state.owned, VALID_MONSTER_IDS);
     });
   });
@@ -414,6 +507,7 @@ function updateProgress() {
   const pct = TOTAL_COUNT > 0 ? (owned / TOTAL_COUNT) * 100 : 0;
   progressCount.textContent = `${owned} / ${TOTAL_COUNT}`;
   progressFill.style.width = `${pct}%`;
+  renderMissionSwitcher();
 }
 
 init();

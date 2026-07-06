@@ -39,8 +39,11 @@ export function setupProfileComponent(state, elements, allMonsters, servers) {
 
   function renderForm(profile) {
     const merged = { ...DEFAULT_PROFILE, ...profile, is_public: false };
-    const ownedCount = countValidOwned(profile?.owned_ids);
+    const ownedCount = state.owned.size || countValidOwned(profile?.owned_ids);
     const completion = pct(ownedCount, allMonsters.length);
+    const mission = state.missions?.find(item => item.id === state.activeMissionId);
+    const missionName = mission?.name || 'Ocre principale';
+    const missionServer = mission?.server || merged.server;
 
     profilePanel.innerHTML = `
       <div class="profile-card profile-card--editor">
@@ -48,8 +51,8 @@ export function setupProfileComponent(state, elements, allMonsters, servers) {
           <img class="profile-logo" src="/logo.png" alt="" width="56" height="56">
           <div>
             <h2>${escapeHtml(merged.display_name || 'Joueur')}</h2>
-            <p>${escapeHtml(merged.bio || 'Profil ArchiTracker')}</p>
-            ${merged.server ? renderServerBadge(merged.server) : '<span class="profile-muted">Aucun serveur choisi</span>'}
+            <p>${escapeHtml(missionName)}${merged.bio ? ` - ${escapeHtml(merged.bio)}` : ''}</p>
+            ${missionServer ? renderServerBadge(missionServer) : '<span class="profile-muted">Aucun serveur choisi</span>'}
           </div>
         </div>
         <div class="profile-progress">

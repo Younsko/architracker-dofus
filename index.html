@@ -54,11 +54,18 @@
 
       <div class="progress">
         <span class="progress__text">
-          <span class="progress__count" id="progressCount">0 / 636</span> capturés
+          <span class="progress__count" id="progressCount">0 / 338</span> capturés
         </span>
         <div class="progress__bar">
           <div class="progress__fill" id="progressFill" style="width: 0%"></div>
         </div>
+      </div>
+
+      <div class="mission-switcher" id="missionSwitcher">
+        <label for="missionSelect">Mission</label>
+        <select id="missionSelect" class="mission-select" aria-label="Choisir une mission Ocre"></select>
+        <button class="mission-action" id="btnMissionNew" type="button" title="Creer une mission">+</button>
+        <button class="mission-action mission-action--danger" id="btnMissionDelete" type="button" title="Supprimer la mission">Del</button>
       </div>
     </div>
   </header>
