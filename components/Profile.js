@@ -1,5 +1,6 @@
 import { DEFAULT_PROFILE, getProfile, saveProfile } from '../data/profile.js';
 import { renderServerBadge } from '../data/serverMeta.js';
+import { getLocalMissions, getOwnedIds, updateMissionDetails } from '../data/storage.js';
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -39,7 +40,7 @@ export function setupProfileComponent(state, elements, allMonsters, servers) {
 
   function renderForm(profile) {
     const merged = { ...DEFAULT_PROFILE, ...profile, is_public: false };
-    const ownedCount = state.owned.size || countValidOwned(profile?.owned_ids);
+    const ownedCount = state.owned?.size ?? countValidOwned(profile?.owned_ids);
     const completion = pct(ownedCount, allMonsters.length);
     const mission = state.missions?.find(item => item.id === state.activeMissionId);
     const missionName = mission?.name || 'Ocre principale';
@@ -64,21 +65,25 @@ export function setupProfileComponent(state, elements, allMonsters, servers) {
 
       <form id="profileForm" class="profile-form">
         <label>
-          Pseudo
-          <input name="display_name" maxlength="32" value="${escapeHtml(merged.display_name || '')}" placeholder="Ex: Younsko">
+          Mission Ocre
+          <input name="mission_name" maxlength="40" value="${escapeHtml(missionName)}" placeholder="Ex: Ocre Hbib, Ocre Panda...">
         </label>
         <label>
-          Serveur principal
-          <select name="server">
+          Serveur de cette mission
+          <select name="mission_server">
             <option value="">Choisir un serveur</option>
-            ${servers.map(server => `<option value="${escapeHtml(server)}" ${merged.server === server ? 'selected' : ''}>${escapeHtml(server)}</option>`).join('')}
+            ${servers.map(server => `<option value="${escapeHtml(server)}" ${missionServer === server ? 'selected' : ''}>${escapeHtml(server)}</option>`).join('')}
           </select>
+        </label>
+        <label>
+          Pseudo
+          <input name="display_name" maxlength="32" value="${escapeHtml(merged.display_name || '')}" placeholder="Ex: Younsko">
         </label>
         <label>
           Contact échange
           <input name="contact" maxlength="64" value="${escapeHtml(merged.contact || '')}" placeholder="Discord, pseudo en jeu...">
         </label>
-        <label>
+        <label class="profile-form__wide">
           Bio courte
           <textarea name="bio" maxlength="180" placeholder="Tes horaires, ton avancée, tes besoins...">${escapeHtml(merged.bio || '')}</textarea>
         </label>
@@ -91,9 +96,23 @@ export function setupProfileComponent(state, elements, allMonsters, servers) {
       const form = new FormData(event.currentTarget);
       profileSaveStatus.textContent = 'Enregistrement...';
       try {
+        const mission = await updateMissionDetails(state.activeMissionId, {
+          name: form.get('mission_name'),
+          server: form.get('mission_server')
+        }, validMonsterIds, state.user);
+
+        if (mission) {
+          state.missions = getLocalMissions(validMonsterIds);
+          state.activeMissionId = mission.id;
+          state.owned = getOwnedIds(validMonsterIds);
+          state.server = mission.server || '';
+          localStorage.setItem('dofus_server', state.server);
+          window.dispatchEvent(new CustomEvent('architracker:missions-changed'));
+        }
+
         state.profile = await saveProfile(state.user, {
           display_name: form.get('display_name'),
-          server: form.get('server'),
+          server: form.get('mission_server'),
           contact: form.get('contact'),
           bio: form.get('bio'),
           avatar: 'dofus-ocre',

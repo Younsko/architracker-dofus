@@ -89,6 +89,28 @@ export async function createMission(name, server, validIds, user = null) {
     return mission;
 }
 
+export async function updateMissionDetails(id, values, validIds, user = null) {
+    const missions = getLocalMissions(validIds);
+    const activeId = id || getActiveMissionId(missions);
+    let updated = null;
+    const next = missions.map(mission => {
+        if (mission.id !== activeId) return mission;
+        updated = makeMission({
+            ...mission,
+            name: values.name ?? mission.name,
+            server: values.server ?? mission.server,
+            owned_ids: mission.owned_ids,
+            updated_at: new Date().toISOString()
+        }, validIds);
+        return updated;
+    });
+
+    if (!updated) return null;
+    saveLocalMissions(next, updated.id);
+    await saveMissionToCloud(user, updated, validIds);
+    return updated;
+}
+
 export async function deleteMission(id, validIds, user = null) {
     const missions = getLocalMissions(validIds);
     if (missions.length <= 1) return missions[0];

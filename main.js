@@ -367,6 +367,8 @@ function bindEvents() {
     refreshAfterMissionChange();
   });
 
+  window.addEventListener('architracker:missions-changed', refreshAfterMissionChange);
+
   // Export/Import
   btnExport.addEventListener('click', () => exportToJson(state.owned));
   btnImport.addEventListener('click', () => {
