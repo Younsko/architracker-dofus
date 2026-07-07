@@ -26,7 +26,6 @@ function isMissingColumn(error) {
     const message = `${error?.code || ''} ${error?.message || ''}`;
     return message.includes('42703') || message.toLowerCase().includes('column');
 }
-
 function addDays(days) {
     const date = new Date();
     date.setDate(date.getDate() + Number(days || 14));
@@ -80,28 +79,6 @@ export function setupExchangeComponent(state, elements, allMonsters) {
             return [];
         }
         return data || [];
-    }
-
-    async function fetchTradeProfiles(trades) {
-        const ids = [...new Set(trades.map(trade => trade.user_id).filter(Boolean))];
-        if (!ids.length) return new Map();
-
-        let { data, error } = await supabase
-            .from('profile_cards')
-            .select('id, display_name, server, contact, contact_type, avatar, owned_count, updated_at')
-            .in('id', ids);
-
-        if (error && isMissingColumn(error)) {
-            const result = await supabase
-                .from('profile_cards')
-                .select('id, display_name, server, contact, avatar, owned_count, updated_at')
-                .in('id', ids);
-            data = result.data;
-            error = result.error;
-        }
-
-        if (error) return new Map();
-        return new Map((data || []).map(profile => [profile.id, profile]));
     }
 
     async function createTrade(monsterId, type, contact, contactType, durationDays) {
@@ -201,14 +178,13 @@ export function setupExchangeComponent(state, elements, allMonsters) {
         `;
     }
 
-    function renderTradeItem(trade, isOwner = false, profileMap = new Map()) {
+    function renderTradeItem(trade, isOwner = false) {
         const monster = getMonster(trade.monster_id);
         const typeLabel = trade.offer_type === 'have' ? 'DISPO' : 'WANT';
         const typeClass = trade.offer_type === 'have' ? 'trade-label--have' : 'trade-label--want';
-        const profile = profileMap.get(trade.user_id);
-        const playerName = profile?.display_name || 'Joueur';
-        const playerContact = trade.contact || profile?.contact || 'Pas de contact';
-        const contactType = trade.contact_type || profile?.contact_type || '';
+        const playerName = isOwner ? 'Toi' : 'Joueur';
+        const playerContact = trade.contact || 'Pas de contact';
+        const contactType = trade.contact_type || '';
         const matchLabel = getMatchLabel(trade, isOwner);
         const activeDate = trade.updated_at || trade.created_at;
 
@@ -261,13 +237,12 @@ export function setupExchangeComponent(state, elements, allMonsters) {
 
         exchangeView.classList.remove('exchange--needs-server');
         const trades = await fetchTrades();
-        const profileMap = await fetchTradeProfiles(trades);
         const userId = state.user?.id;
 
         if (state.user) {
             const myTrades = filterTrades(trades.filter(t => t.user_id === userId));
             myOffersEl.innerHTML = myTrades.length > 0
-                ? myTrades.map(t => renderTradeItem(t, true, profileMap)).join('')
+                ? myTrades.map(t => renderTradeItem(t, true)).join('')
                 : renderEmptyState('Aucune offre publiée', 'Ajoute une offre quand tu cherches ou proposes un archimonstre.');
 
             myOffersEl.querySelectorAll('.btn-delete').forEach(btn => {
@@ -284,7 +259,7 @@ export function setupExchangeComponent(state, elements, allMonsters) {
 
         const otherTrades = filterTrades(trades.filter(t => t.user_id !== userId));
         globalOffersEl.innerHTML = otherTrades.length > 0
-            ? otherTrades.map(t => renderTradeItem(t, false, profileMap)).join('')
+            ? otherTrades.map(t => renderTradeItem(t, false)).join('')
             : renderEmptyState('Aucune offre sur ce serveur', 'Le marché est prêt, mais personne n’a encore publié ici.');
 
         globalOffersEl.querySelectorAll('.btn-hide').forEach(btn => {

@@ -15,6 +15,7 @@ create table profiles (
 );
 
 alter table profiles enable row level security;
+alter table profiles force row level security;
 
 create policy "Users can insert their own profile."
   on profiles for insert
@@ -28,22 +29,7 @@ create policy "Users can select their own profile."
   on profiles for select
   using ( auth.uid() = id );
 
-create view profile_cards as
-select
-  id,
-  display_name,
-  server,
-  contact,
-  contact_type,
-  contacts,
-  bio,
-  avatar,
-  updated_at,
-  coalesce(jsonb_array_length(owned_ids), 0) as owned_count
-from profiles
-where false;
-
-grant select on profile_cards to anon, authenticated;
+drop view if exists profile_cards;
 
 -- 1b. Create table for multiple Ocre missions per user
 create table missions (
@@ -60,6 +46,7 @@ create index missions_user_id_idx on missions(user_id);
 create index missions_updated_at_idx on missions(updated_at desc);
 
 alter table missions enable row level security;
+alter table missions force row level security;
 
 create policy "Users can select their own missions."
   on missions for select
@@ -94,10 +81,11 @@ create table trades (
 );
 
 alter table trades enable row level security;
+alter table trades force row level security;
 
-create policy "Anyone can view trades."
+create policy "Anyone can view active trades."
   on trades for select
-  using ( true );
+  using (expires_at is null or expires_at > now() or auth.uid() = user_id);
 
 create policy "Users can insert their own trades."
   on trades for insert
@@ -106,3 +94,19 @@ create policy "Users can insert their own trades."
 create policy "Users can delete their own trades."
   on trades for delete
   using ( auth.uid() = user_id );
+
+create policy "Users can update their own trades."
+  on trades for update
+  using ( auth.uid() = user_id )
+  with check ( auth.uid() = user_id );
+
+revoke all on profiles from anon, authenticated;
+grant select, insert, update on profiles to authenticated;
+
+revoke all on missions from anon, authenticated;
+grant select, insert, update, delete on missions to authenticated;
+
+revoke all on trades from anon, authenticated;
+grant select on trades to anon, authenticated;
+grant insert, update, delete on trades to authenticated;
+grant usage, select on sequence trades_id_seq to authenticated;

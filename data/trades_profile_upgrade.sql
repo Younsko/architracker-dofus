@@ -18,20 +18,3 @@ create index if not exists trades_server_active_idx
   on public.trades(server, expires_at, updated_at desc);
 
 drop view if exists public.profile_cards;
-
-create view public.profile_cards as
-select
-  id,
-  display_name,
-  server,
-  contact,
-  contact_type,
-  contacts,
-  bio,
-  avatar,
-  updated_at,
-  coalesce(jsonb_array_length(owned_ids), 0) as owned_count
-from public.profiles
-where false;
-
-grant select on public.profile_cards to anon, authenticated;

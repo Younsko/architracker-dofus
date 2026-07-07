@@ -25,27 +25,4 @@ where display_name is null
    or avatar = ''
    or is_public is distinct from false;
 
-update public.profiles p
-set display_name = split_part(u.email, '@', 1)
-from auth.users u
-where p.id = u.id
-  and u.email is not null
-  and (p.display_name is null or p.display_name like 'Joueur %');
-
 drop view if exists public.profile_cards;
-create view public.profile_cards as
-select
-  id,
-  display_name,
-  server,
-  contact,
-  contact_type,
-  contacts,
-  bio,
-  avatar,
-  updated_at,
-  coalesce(jsonb_array_length(owned_ids), 0) as owned_count
-from public.profiles
-where false;
-
-grant select on public.profile_cards to anon, authenticated;

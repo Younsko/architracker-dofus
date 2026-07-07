@@ -2,7 +2,7 @@
 
 **[architracker.netlify.app](https://architracker.netlify.app)**
 
-Tracker pour suivre votre progression sur la quete **L'Eternelle Moisson** vers le **Dofus Ocre**.
+Tracker pour suivre votre progression sur la quête **L'Éternelle Moisson** vers le **Dofus Ocre**.
 
 ## A propos
 
@@ -21,10 +21,11 @@ ArchiTracker permet de cocher les captures necessaires a l'obtention du Dofus Oc
 
 ## Migrations Supabase utiles
 
-Apres restauration de la base, lancer dans le SQL Editor :
+Après restauration de la base, lancer dans le SQL Editor :
 
 - `data/missions.sql` pour activer plusieurs missions Ocre par compte.
-- `data/trades_profile_upgrade.sql` pour les contacts structures, l'expiration des offres et les stats marche.
+- `data/trades_profile_upgrade.sql` pour les contacts structurés, l'expiration des offres et les stats marché.
+- `data/security_hardening.sql` pour supprimer la view publique `profile_cards`, forcer la RLS et resserrer les accès API.
 
 ## Images
 
