@@ -77,38 +77,32 @@ create policy "Admin can manage all trades."
   with check ((auth.jwt() ->> 'email') = 'hbib6927@gmail.com');
 
 -- Multiple Ocre missions stay private to the owner/admin.
-drop policy if exists "Users can select their own missions." on public.missions;
-create policy "Users can select their own missions."
-  on public.missions for select
-  using (auth.uid() = user_id);
+do $$
+begin
+  if to_regclass('public.missions') is not null then
+    execute 'drop policy if exists "Users can select their own missions." on public.missions';
+    execute 'create policy "Users can select their own missions." on public.missions for select using (auth.uid() = user_id)';
 
-drop policy if exists "Users can insert their own missions." on public.missions;
-create policy "Users can insert their own missions."
-  on public.missions for insert
-  with check (auth.uid() = user_id);
+    execute 'drop policy if exists "Users can insert their own missions." on public.missions';
+    execute 'create policy "Users can insert their own missions." on public.missions for insert with check (auth.uid() = user_id)';
 
-drop policy if exists "Users can update their own missions." on public.missions;
-create policy "Users can update their own missions."
-  on public.missions for update
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
+    execute 'drop policy if exists "Users can update their own missions." on public.missions';
+    execute 'create policy "Users can update their own missions." on public.missions for update using (auth.uid() = user_id) with check (auth.uid() = user_id)';
 
-drop policy if exists "Users can delete their own missions." on public.missions;
-create policy "Users can delete their own missions."
-  on public.missions for delete
-  using (auth.uid() = user_id);
+    execute 'drop policy if exists "Users can delete their own missions." on public.missions';
+    execute 'create policy "Users can delete their own missions." on public.missions for delete using (auth.uid() = user_id)';
 
-drop policy if exists "Admin can select all missions." on public.missions;
-create policy "Admin can select all missions."
-  on public.missions for select
-  using ((auth.jwt() ->> 'email') = 'hbib6927@gmail.com');
+    execute 'drop policy if exists "Admin can select all missions." on public.missions';
+    execute 'create policy "Admin can select all missions." on public.missions for select using ((auth.jwt() ->> ''email'') = ''hbib6927@gmail.com'')';
+
+    execute 'revoke all on public.missions from anon, authenticated';
+    execute 'grant select, insert, update, delete on public.missions to authenticated';
+  end if;
+end $$;
 
 -- Tighten API privileges. RLS still decides which rows are visible/mutable.
 revoke all on public.profiles from anon, authenticated;
 grant select, insert, update on public.profiles to authenticated;
-
-revoke all on public.missions from anon, authenticated;
-grant select, insert, update, delete on public.missions to authenticated;
 
 revoke all on public.trades from anon, authenticated;
 grant select on public.trades to anon, authenticated;
