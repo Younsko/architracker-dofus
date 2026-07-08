@@ -1,14 +1,15 @@
 import { supabase } from './supabase.js';
 
 const DEFAULT_SITE_URL = 'https://architracker.netlify.app';
+const PASSWORD_RESET_PATH = '/auth/reset-password';
 
 function getAuthRedirectUrl() {
     const configuredUrl = import.meta.env.VITE_SITE_URL;
     const hostname = window.location.hostname;
     const isLocalhost = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]';
-    const redirectUrl = configuredUrl || (isLocalhost ? DEFAULT_SITE_URL : window.location.origin);
+    const siteUrl = configuredUrl || (isLocalhost ? DEFAULT_SITE_URL : window.location.origin);
 
-    return redirectUrl.replace(/\/+$/, '');
+    return `${siteUrl.replace(/\/+$/, '')}${PASSWORD_RESET_PATH}`;
 }
 
 export async function signUp(email, password) {

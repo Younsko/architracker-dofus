@@ -1,6 +1,11 @@
 [functions."keep-supabase-awake"]
   schedule = "@daily"
 
+[[redirects]]
+  from = "/auth/*"
+  to = "/index.html"
+  status = 200
+
 [[headers]]
   for = "/*"
   [headers.values]
