@@ -23,6 +23,20 @@ export async function signOut() {
     if (error) throw error;
 }
 
+export async function resetPassword(email) {
+    const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin
+    });
+    if (error) throw error;
+    return data;
+}
+
+export async function updatePassword(password) {
+    const { data, error } = await supabase.auth.updateUser({ password });
+    if (error) throw error;
+    return data;
+}
+
 export async function getCurrentUser() {
     const { data: { user } } = await supabase.auth.getUser();
     return user;

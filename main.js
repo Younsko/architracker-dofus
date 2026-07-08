@@ -322,6 +322,7 @@ function setupAuth() {
 
   onAuthStateChange(async (event, user) => {
     state.user = user;
+    state.passwordRecovery = event === 'PASSWORD_RECOVERY';
     if (user) {
       btnAccount.classList.remove('btn--primary');
       btnAccount.classList.add('btn--danger');
@@ -355,6 +356,9 @@ function setupAuth() {
     if (user && state.profileSetupRequired) {
       switchTab('profile');
       scheduleOnboardingGuide(user.id);
+    }
+    if (state.passwordRecovery) {
+      authModal.classList.add('active');
     }
     authComp.renderAuthForms();
     if (state.currentTab === 'exchange') exchangeComp.renderExchange();

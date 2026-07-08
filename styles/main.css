@@ -1483,6 +1483,41 @@ html.performance-mode .quest-step[data-step]:hover {
     color: var(--color-text-primary);
 }
 
+.auth-help {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    line-height: 1.55;
+    text-align: center;
+}
+
+.auth-feedback {
+    min-height: 1.25rem;
+    margin: 0;
+    color: var(--color-accent-primary);
+    font-size: var(--font-size-sm);
+    line-height: 1.4;
+    text-align: center;
+}
+
+.auth-link-button {
+    border: 0;
+    background: transparent;
+    color: var(--color-accent-primary);
+    cursor: pointer;
+    font: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    padding: 0;
+    text-align: center;
+}
+
+.auth-link-button:hover,
+.auth-link-button:focus-visible {
+    color: var(--color-text-primary);
+    text-decoration: underline;
+}
+
 .auth-info {
     display: flex;
     flex-direction: column;
