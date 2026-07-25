@@ -93,6 +93,7 @@
   /* Layout */
   --container-max: 1400px;
   --header-height: 80px;
+  --sticky-header-offset: var(--header-height);
   --card-width: 180px;
   --card-gap: 1rem;
 }

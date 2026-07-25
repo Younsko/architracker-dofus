@@ -357,11 +357,14 @@ html[data-theme="light"] .header {
    =========================================== */
 
 .controls {
-    padding: var(--spacing-lg) 0;
     position: sticky;
-    top: calc(var(--header-height) - 10px);
-    z-index: var(--z-elevated);
-    background: var(--color-bg-primary);
+    top: var(--sticky-header-offset);
+    z-index: 190;
+    padding: var(--spacing-md) 0;
+    border-bottom: 1px solid var(--color-border-subtle);
+    background: color-mix(in srgb, var(--color-bg-primary) 88%, transparent);
+    backdrop-filter: blur(18px) saturate(1.12);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.12);
 }
 
 .controls__inner {
@@ -1254,6 +1257,11 @@ html[data-theme="light"] .header {
     align-items: flex-end;
     gap: var(--spacing-md);
     flex-wrap: wrap;
+}
+
+html[data-theme="light"] .controls {
+    background: color-mix(in srgb, var(--color-bg-primary) 92%, transparent);
+    box-shadow: 0 12px 28px rgba(30, 36, 28, 0.08);
 }
 
 html.performance-mode .header,

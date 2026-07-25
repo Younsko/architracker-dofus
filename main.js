@@ -94,6 +94,7 @@ let state = {
 };
 
 // DOM Elements
+const header = document.querySelector('.header');
 const grid = document.getElementById('grid');
 const searchInput = document.getElementById('searchInput');
 const searchClear = document.getElementById('searchClear');
@@ -153,6 +154,7 @@ let activityComp;
 let currentGuideStep = 0;
 let guideResizeHandler = null;
 let activeGuideSteps = [];
+let headerResizeObserver = null;
 
 function focusMarketList() {
   if (state.currentTab !== 'exchange') return;
@@ -285,6 +287,7 @@ function init() {
   });
   applyTheme();
   applyPerformanceMode();
+  setupStickyOffsets();
   populateFilters();
   bindEvents();
   setupAuth();
@@ -295,6 +298,20 @@ function init() {
   updateProgress();
   renderWelcomePanel();
   document.body.classList.add('loaded');
+}
+
+function updateStickyOffsets() {
+  const headerHeight = Math.ceil(header?.getBoundingClientRect().height || 80);
+  document.documentElement.style.setProperty('--sticky-header-offset', `${headerHeight}px`);
+}
+
+function setupStickyOffsets() {
+  updateStickyOffsets();
+  window.addEventListener('resize', updateStickyOffsets, { passive: true });
+  if ('ResizeObserver' in window && header) {
+    headerResizeObserver = new ResizeObserver(updateStickyOffsets);
+    headerResizeObserver.observe(header);
+  }
 }
 
 function setupAuth() {
