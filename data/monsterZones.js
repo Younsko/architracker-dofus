@@ -346,8 +346,17 @@ export function getMonsterZones(monsterId) {
   return meta?.zones?.length ? meta.zones : meta?.subzones || [];
 }
 
+export function getMonsterSubzones(monsterId) {
+  const meta = MONSTER_ZONE_META[Number(monsterId)];
+  return meta?.subzones || [];
+}
+
 export function getMonsterPrimaryZone(monsterId) {
   return getMonsterZones(monsterId)[0] || 'Zone inconnue';
+}
+
+export function getMonsterPrimarySubzone(monsterId) {
+  return getMonsterSubzones(monsterId)[0] || '';
 }
 
 export function getAvailableMonsterZones(monsters = []) {
@@ -356,4 +365,14 @@ export function getAvailableMonsterZones(monsters = []) {
     getMonsterZones(monster.id).forEach(zone => zones.add(zone));
   });
   return [...zones].sort((a, b) => a.localeCompare(b, 'fr'));
+}
+
+export function getAvailableMonsterSubzones(monsters = [], zone = 'all') {
+  const subzones = new Set();
+  monsters.forEach(monster => {
+    const zones = getMonsterZones(monster.id);
+    if (zone && zone !== 'all' && zone !== 'unknown' && !zones.includes(zone)) return;
+    getMonsterSubzones(monster.id).forEach(subzone => subzones.add(subzone));
+  });
+  return [...subzones].sort((a, b) => a.localeCompare(b, 'fr'));
 }

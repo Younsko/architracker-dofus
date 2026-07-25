@@ -145,6 +145,10 @@
           <option value="all">Toutes les zones</option>
         </select>
 
+        <select class="filter-select" id="filterSubzone" aria-label="Filtrer par secteur">
+          <option value="all">Tous les secteurs</option>
+        </select>
+
         <div class="status-pills" id="statusPills">
           <button class="status-pill active" data-status="all" type="button">Tous</button>
           <button class="status-pill" data-status="owned" type="button">Possédés</button>
@@ -228,6 +232,9 @@
             <input type="text" id="activitySearch" class="search__input market-search" placeholder="Rechercher un archi...">
             <select id="activityZone" class="filter-select">
               <option value="all">Toutes les zones</option>
+            </select>
+            <select id="activitySubzone" class="filter-select">
+              <option value="all">Tous les secteurs</option>
             </select>
             <select id="activitySort" class="filter-select">
               <option value="price">Meilleur prix</option>

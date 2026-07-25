@@ -1,5 +1,5 @@
 import { createMonsterPriceEstimate, deleteMonsterPriceEstimate, fetchMonsterPriceEstimates, buildPriceStats, formatKamas, isMissingPriceTable } from '../data/marketPrices.js';
-import { getAvailableMonsterZones, getMonsterZones } from '../data/monsterZones.js';
+import { getAvailableMonsterSubzones, getAvailableMonsterZones, getMonsterSubzones, getMonsterZones } from '../data/monsterZones.js';
 import { renderServerBadge } from '../data/serverMeta.js';
 
 function escapeHtml(value) {
@@ -63,11 +63,13 @@ export function setupActivityComponent(state, elements, allMonsters, servers) {
         priceStatus,
         activitySearch,
         activityZone,
+        activitySubzone,
         activitySort
     } = elements;
     const filters = {
         search: '',
         zone: 'all',
+        subzone: 'all',
         sort: 'price'
     };
     let pickerQuery = '';
@@ -107,7 +109,19 @@ export function setupActivityComponent(state, elements, allMonsters, servers) {
                 zones.map(zone => `<option value="${escapeHtml(zone)}">${escapeHtml(zone)}</option>`).join('') +
                 '<option value="unknown">Zone inconnue</option>';
         }
+        populateActivitySubzoneFilter();
         renderMonsterPicker();
+    }
+
+    function populateActivitySubzoneFilter() {
+        if (!activitySubzone) return;
+        const subzones = getAvailableMonsterSubzones(archis, filters.zone);
+        if (filters.subzone !== 'all' && !subzones.includes(filters.subzone)) {
+            filters.subzone = 'all';
+        }
+        activitySubzone.innerHTML = '<option value="all">Tous les secteurs</option>' +
+            subzones.map(subzone => `<option value="${escapeHtml(subzone)}" ${filters.subzone === subzone ? 'selected' : ''}>${escapeHtml(subzone)}</option>`).join('');
+        activitySubzone.disabled = !subzones.length;
     }
 
     function getSelectedPriceMonster() {
@@ -166,10 +180,12 @@ export function setupActivityComponent(state, elements, allMonsters, servers) {
             .map(monster => {
                 const stat = stats.get(monster.id);
                 const zonesForMonster = getMonsterZones(monster.id);
+                const subzonesForMonster = getMonsterSubzones(monster.id);
                 return {
                     monster,
                     stat,
                     zones: zonesForMonster,
+                    subzones: subzonesForMonster,
                     owned: state.owned.has(monster.id)
                 };
             })
@@ -178,6 +194,7 @@ export function setupActivityComponent(state, elements, allMonsters, servers) {
                 if (!item.stat) return false;
                 if (filters.zone === 'unknown' && item.zones.length) return false;
                 if (filters.zone !== 'all' && filters.zone !== 'unknown' && !item.zones.includes(filters.zone)) return false;
+                if (filters.subzone !== 'all' && !item.subzones.includes(filters.subzone)) return false;
                 if (!query) return true;
                 return item.monster.name.toLowerCase().includes(query);
             })
@@ -428,6 +445,13 @@ export function setupActivityComponent(state, elements, allMonsters, servers) {
 
     activityZone?.addEventListener('change', (event) => {
         filters.zone = event.target.value;
+        filters.subzone = 'all';
+        populateActivitySubzoneFilter();
+        renderActivity();
+    });
+
+    activitySubzone?.addEventListener('change', (event) => {
+        filters.subzone = event.target.value;
         renderActivity();
     });
 

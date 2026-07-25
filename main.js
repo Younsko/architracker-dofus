@@ -36,7 +36,14 @@ import { setupActivityComponent } from './components/Activity.js';
 import { getServerGroup, renderServerCard, SERVER_GROUPS } from './data/serverMeta.js';
 import { getProfile } from './data/profile.js';
 import { formatKamas } from './data/marketPrices.js';
-import { getAvailableMonsterZones, getMonsterPrimaryZone, getMonsterZones } from './data/monsterZones.js';
+import {
+  getAvailableMonsterSubzones,
+  getAvailableMonsterZones,
+  getMonsterPrimarySubzone,
+  getMonsterPrimaryZone,
+  getMonsterSubzones,
+  getMonsterZones
+} from './data/monsterZones.js';
 
 // Consolidate all monsters for tracking
 const ALL_MONSTERS = [...(ALL_DATA || [])];
@@ -74,6 +81,7 @@ let state = {
   status: 'all',
   type: 'all',
   zone: 'all',
+  subzone: 'all',
   selectedStep: null,
 
   currentTab: 'list',
@@ -112,6 +120,7 @@ const authModal = document.getElementById('authModal');
 const authClose = document.getElementById('authClose');
 const filterType = document.getElementById('filterType');
 const filterZone = document.getElementById('filterZone');
+const filterSubzone = document.getElementById('filterSubzone');
 
 const serverSelect = document.getElementById('serverSelect');
 const serverCards = document.getElementById('serverCards');
@@ -344,6 +353,7 @@ function setupAuth() {
     priceStatus: document.getElementById('priceStatus'),
     activitySearch: document.getElementById('activitySearch'),
     activityZone: document.getElementById('activityZone'),
+    activitySubzone: document.getElementById('activitySubzone'),
     activitySort: document.getElementById('activitySort')
   }, ALL_MONSTERS, SERVERS);
   activityComp.refreshPrices();
@@ -528,10 +538,23 @@ function populateFilters() {
   if (filterZone) {
     const zones = getAvailableMonsterZones(ALL_MONSTERS.filter(monster => monster.type === 'archi'));
     filterZone.innerHTML = '<option value="all">Toutes les zones</option>' +
-      zones.map(zone => `<option value="${zone}" ${state.zone === zone ? 'selected' : ''}>${zone}</option>`).join('') +
+      zones.map(zone => `<option value="${escapeHtml(zone)}" ${state.zone === zone ? 'selected' : ''}>${escapeHtml(zone)}</option>`).join('') +
       `<option value="unknown" ${state.zone === 'unknown' ? 'selected' : ''}>Zone inconnue</option>`;
   }
+  populateSubzoneFilter();
   renderServerCards();
+}
+
+function populateSubzoneFilter() {
+  if (!filterSubzone) return;
+  const archis = ALL_MONSTERS.filter(monster => monster.type === 'archi');
+  const subzones = getAvailableMonsterSubzones(archis, state.zone);
+  if (state.subzone !== 'all' && !subzones.includes(state.subzone)) {
+    state.subzone = 'all';
+  }
+  filterSubzone.innerHTML = '<option value="all">Tous les secteurs</option>' +
+    subzones.map(subzone => `<option value="${escapeHtml(subzone)}" ${state.subzone === subzone ? 'selected' : ''}>${escapeHtml(subzone)}</option>`).join('');
+  filterSubzone.disabled = !subzones.length;
 }
 
 function renderServerCards() {
@@ -617,6 +640,14 @@ function bindEvents() {
 
   filterZone?.addEventListener('change', (e) => {
     state.zone = e.target.value;
+    state.subzone = 'all';
+    populateSubzoneFilter();
+    switchTab('list');
+    render();
+  });
+
+  filterSubzone?.addEventListener('change', (e) => {
+    state.subzone = e.target.value;
     switchTab('list');
     render();
   });
@@ -969,6 +1000,7 @@ function getFiltered() {
     if (state.type !== 'all' && m.type !== state.type) return false;
     if (state.zone === 'unknown' && getMonsterZones(m.id).length) return false;
     if (state.zone && state.zone !== 'all' && state.zone !== 'unknown' && !getMonsterZones(m.id).includes(state.zone)) return false;
+    if (state.subzone && state.subzone !== 'all' && !getMonsterSubzones(m.id).includes(state.subzone)) return false;
     if (state.search && !m.name.toLowerCase().includes(state.search)) return false;
     const isOwned = state.owned.has(m.id);
     if (state.status === 'owned' && !isOwned) return false;
@@ -987,6 +1019,8 @@ function render() {
   grid.innerHTML = filtered.map(m => {
     const priceStat = state.priceStats?.get(Number(m.id));
     const primaryZone = getMonsterPrimaryZone(m.id);
+    const primarySubzone = getMonsterPrimarySubzone(m.id);
+    const locationLabel = primarySubzone ? `${primaryZone} · ${primarySubzone}` : primaryZone;
     return `
     <article class="card ${state.owned.has(m.id) ? 'owned' : ''} card--${m.type}" data-id="${m.id}">
       <div class="card__image-wrapper">
@@ -1007,7 +1041,7 @@ ${m.img ? `<img class="card__image" src="${m.img}" alt="${escapeHtml(m.name)}" o
       <div class="card__content">
         <h3 class="card__name" title="${escapeHtml(m.name)}">${escapeHtml(m.name)}</h3>
         <span class="card__step">Étape ${m.step}</span>
-        <span class="card__zone">${escapeHtml(primaryZone)}</span>
+        <span class="card__zone" title="${escapeHtml(locationLabel)}">${escapeHtml(locationLabel)}</span>
       </div>
     </article>
   `;

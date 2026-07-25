@@ -131,8 +131,17 @@ async function main() {
   lines.push('  return meta?.zones?.length ? meta.zones : meta?.subzones || [];');
   lines.push('}');
   lines.push('');
+  lines.push('export function getMonsterSubzones(monsterId) {');
+  lines.push('  const meta = MONSTER_ZONE_META[Number(monsterId)];');
+  lines.push('  return meta?.subzones || [];');
+  lines.push('}');
+  lines.push('');
   lines.push('export function getMonsterPrimaryZone(monsterId) {');
   lines.push("  return getMonsterZones(monsterId)[0] || 'Zone inconnue';");
+  lines.push('}');
+  lines.push('');
+  lines.push('export function getMonsterPrimarySubzone(monsterId) {');
+  lines.push("  return getMonsterSubzones(monsterId)[0] || '';");
   lines.push('}');
   lines.push('');
   lines.push('export function getAvailableMonsterZones(monsters = []) {');
@@ -141,6 +150,16 @@ async function main() {
   lines.push('    getMonsterZones(monster.id).forEach(zone => zones.add(zone));');
   lines.push('  });');
   lines.push("  return [...zones].sort((a, b) => a.localeCompare(b, 'fr'));");
+  lines.push('}');
+  lines.push('');
+  lines.push("export function getAvailableMonsterSubzones(monsters = [], zone = 'all') {");
+  lines.push('  const subzones = new Set();');
+  lines.push('  monsters.forEach(monster => {');
+  lines.push('    const zones = getMonsterZones(monster.id);');
+  lines.push("    if (zone && zone !== 'all' && zone !== 'unknown' && !zones.includes(zone)) return;");
+  lines.push('    getMonsterSubzones(monster.id).forEach(subzone => subzones.add(subzone));');
+  lines.push('  });');
+  lines.push("  return [...subzones].sort((a, b) => a.localeCompare(b, 'fr'));");
   lines.push('}');
 
   await writeFile(new URL('../data/monsterZones.js', import.meta.url), `${lines.join('\n')}\n`, 'utf8');
