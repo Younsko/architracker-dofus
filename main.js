@@ -49,6 +49,8 @@ import {
 // Consolidate all monsters for tracking
 const ALL_MONSTERS = [...(ALL_DATA || [])];
 const TOTAL_COUNT = ALL_MONSTERS.length;
+const BOSS_COUNT = ALL_MONSTERS.filter(monster => monster.type === 'boss').length;
+const ARCHI_COUNT = ALL_MONSTERS.filter(monster => monster.type === 'archi').length;
 const VALID_MONSTER_IDS = new Set(ALL_MONSTERS.map(monster => monster.id));
 const LUCIDE_ICONS = {
   CircleHelp,
@@ -106,6 +108,7 @@ const modalOverlay = document.getElementById('modalOverlay');
 const modalCancel = document.getElementById('modalCancel');
 const modalConfirm = document.getElementById('modalConfirm');
 const progressCount = document.getElementById('progressCount');
+const progressBreakdown = document.getElementById('progressBreakdown');
 const progressFill = document.getElementById('progressFill');
 const missionSelect = document.getElementById('missionSelect');
 const btnMissionNew = document.getElementById('btnMissionNew');
@@ -1293,8 +1296,16 @@ function openPriceFormForMonster(monsterId) {
 
 function updateProgress() {
   const owned = state.owned.size;
+  const ownedBosses = ALL_MONSTERS.filter(monster => monster.type === 'boss' && state.owned.has(monster.id)).length;
+  const ownedArchis = ALL_MONSTERS.filter(monster => monster.type === 'archi' && state.owned.has(monster.id)).length;
   const pct = TOTAL_COUNT > 0 ? (owned / TOTAL_COUNT) * 100 : 0;
   progressCount.textContent = `${owned} / ${TOTAL_COUNT}`;
+  if (progressBreakdown) {
+    progressBreakdown.innerHTML = `
+      <span>Boss <strong>${ownedBosses} / ${BOSS_COUNT}</strong></span>
+      <span>Archis <strong>${ownedArchis} / ${ARCHI_COUNT}</strong></span>
+    `;
+  }
   progressFill.style.width = `${pct}%`;
   renderMissionSwitcher();
 }
