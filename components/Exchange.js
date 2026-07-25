@@ -45,12 +45,13 @@ export function setupExchangeComponent(state, elements, allMonsters) {
     const {
         exchangeView, myOffersEl, globalOffersEl, serverSelect,
         tradeModal, tradeForm, tradeClose, tradeMonsterSelect, btnAddOffer,
-        exchangeSearch, exchangeTypeFilter, exchangeSort
+        exchangeSearch, exchangeTypeFilter, exchangeMissingOnly, exchangeSort
     } = elements;
 
     const filters = {
         search: '',
         type: 'all',
+        missingOnly: false,
         sort: 'recent'
     };
     const hiddenTrades = new Set(JSON.parse(localStorage.getItem(HIDDEN_TRADES_KEY) || '[]'));
@@ -134,13 +135,15 @@ export function setupExchangeComponent(state, elements, allMonsters) {
         renderExchange();
     }
 
-    function filterTrades(trades) {
+    function filterTrades(trades, options = {}) {
         const query = filters.search.trim().toLowerCase();
+        const missingOnly = options.missingOnly ?? filters.missingOnly;
         const filtered = trades.filter(trade => {
             const monster = getMonster(trade.monster_id);
             if (hiddenTrades.has(String(trade.id))) return false;
             if (isTradeExpired(trade)) return false;
             if (filters.type !== 'all' && trade.offer_type !== filters.type) return false;
+            if (missingOnly && !(trade.offer_type === 'have' && monster && !state.owned.has(Number(trade.monster_id)))) return false;
             if (!query) return true;
             return [
                 monster?.name,
@@ -240,7 +243,7 @@ export function setupExchangeComponent(state, elements, allMonsters) {
         const userId = state.user?.id;
 
         if (state.user) {
-            const myTrades = filterTrades(trades.filter(t => t.user_id === userId));
+            const myTrades = filterTrades(trades.filter(t => t.user_id === userId), { missingOnly: false });
             myOffersEl.innerHTML = myTrades.length > 0
                 ? myTrades.map(t => renderTradeItem(t, true)).join('')
                 : renderEmptyState('Aucune offre publiée', 'Ajoute une offre quand tu cherches ou proposes un archimonstre.');
@@ -298,10 +301,22 @@ export function setupExchangeComponent(state, elements, allMonsters) {
         renderExchange();
     });
 
+    exchangeMissingOnly?.addEventListener('change', (e) => {
+        filters.missingOnly = e.target.checked;
+        renderExchange();
+    });
+
     exchangeSort?.addEventListener('change', (e) => {
         filters.sort = e.target.value;
         renderExchange();
     });
 
-    return { renderExchange };
+    return {
+        renderExchange,
+        setMissingOnly(value) {
+            filters.missingOnly = Boolean(value);
+            if (exchangeMissingOnly) exchangeMissingOnly.checked = filters.missingOnly;
+            renderExchange();
+        }
+    };
 }

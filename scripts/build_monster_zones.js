@@ -131,6 +131,10 @@ async function main() {
   lines.push('  return meta?.zones?.length ? meta.zones : meta?.subzones || [];');
   lines.push('}');
   lines.push('');
+  lines.push('export function getMonsterZoneMeta(monsterId) {');
+  lines.push('  return MONSTER_ZONE_META[Number(monsterId)] || null;');
+  lines.push('}');
+  lines.push('');
   lines.push('export function getMonsterSubzones(monsterId) {');
   lines.push('  const meta = MONSTER_ZONE_META[Number(monsterId)];');
   lines.push('  return meta?.subzones || [];');

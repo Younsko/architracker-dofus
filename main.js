@@ -42,6 +42,7 @@ import {
   getMonsterPrimarySubzone,
   getMonsterPrimaryZone,
   getMonsterSubzones,
+  getMonsterZoneMeta,
   getMonsterZones
 } from './data/monsterZones.js';
 
@@ -122,6 +123,7 @@ const authClose = document.getElementById('authClose');
 const filterType = document.getElementById('filterType');
 const filterZone = document.getElementById('filterZone');
 const filterSubzone = document.getElementById('filterSubzone');
+const smartObjectives = document.getElementById('smartObjectives');
 
 const serverSelect = document.getElementById('serverSelect');
 const serverCards = document.getElementById('serverCards');
@@ -335,6 +337,7 @@ function setupAuth() {
     btnAddOffer: document.getElementById('btnAddOffer'),
     exchangeSearch: document.getElementById('exchangeSearch'),
     exchangeTypeFilter: document.getElementById('exchangeTypeFilter'),
+    exchangeMissingOnly: document.getElementById('exchangeMissingOnly'),
     exchangeSort: document.getElementById('exchangeSort')
   }, ALL_MONSTERS);
 
@@ -669,6 +672,42 @@ function bindEvents() {
     render();
   });
 
+  smartObjectives?.addEventListener('click', (e) => {
+    const objective = e.target.closest('.smart-objective');
+    if (!objective) return;
+    if (objective.dataset.step) {
+      setListFilters({
+        selectedStep: Number(objective.dataset.step),
+        status: 'missing',
+        type: 'all',
+        zone: 'all',
+        subzone: 'all'
+      });
+      return;
+    }
+    if (objective.dataset.zone) {
+      setListFilters({
+        selectedStep: null,
+        status: 'missing',
+        type: 'archi',
+        zone: objective.dataset.zone,
+        subzone: objective.dataset.subzone || 'all'
+      });
+      return;
+    }
+    if (objective.dataset.monster) {
+      state.search = '';
+      if (searchInput) searchInput.value = '';
+      switchTab('activity');
+      window.setTimeout(() => activityComp?.openPriceForm?.(Number(objective.dataset.monster)), 40);
+      return;
+    }
+    if (objective.dataset.market) {
+      switchTab('exchange');
+      exchangeComp?.setMissingOnly?.(true);
+    }
+  });
+
 
 
   questStepsEl.addEventListener('click', (e) => {
@@ -999,6 +1038,7 @@ function switchTab(tabName) {
   state.currentTab = tabName;
 
   listView.classList.toggle('hidden', tabName !== 'list');
+  smartObjectives?.classList.toggle('hidden', tabName !== 'list');
   exchangeView.classList.toggle('hidden', tabName !== 'exchange');
   activityView.classList.toggle('hidden', tabName !== 'activity');
   profileView.classList.toggle('hidden', tabName !== 'profile');
@@ -1008,6 +1048,147 @@ function switchTab(tabName) {
   if (tabName === 'activity') activityComp.renderActivity();
   if (tabName === 'profile') profileComp.renderProfile();
   if (tabName === 'admin') adminComp.renderAdmin();
+}
+
+function setListFilters(updates = {}) {
+  state.selectedStep = updates.selectedStep ?? null;
+  state.zone = updates.zone ?? 'all';
+  state.subzone = updates.subzone ?? 'all';
+  state.status = updates.status ?? state.status;
+  state.type = updates.type ?? state.type;
+  if (filterType) filterType.value = state.type;
+  if (filterZone) filterZone.value = state.zone;
+  populateSubzoneFilter();
+  if (filterSubzone) filterSubzone.value = state.subzone;
+  statusPills.querySelectorAll('.status-pill').forEach(pill => {
+    pill.classList.toggle('active', pill.dataset.status === state.status);
+  });
+  switchTab('list');
+  renderQuestSteps();
+  render();
+  smartObjectives?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function getSmartObjectives() {
+  const missing = ALL_MONSTERS.filter(monster => !state.owned.has(monster.id));
+  const missingArchis = missing.filter(monster => monster.type === 'archi');
+  const objectives = [];
+
+  const stepTargets = Array.from({ length: TOTAL_STEPS }, (_, index) => {
+    const step = index + 1;
+    const monsters = ALL_MONSTERS.filter(monster => monster.step === step);
+    const owned = monsters.filter(monster => state.owned.has(monster.id)).length;
+    const remaining = monsters.length - owned;
+    return {
+      step,
+      total: monsters.length,
+      owned,
+      remaining,
+      pct: monsters.length ? owned / monsters.length : 0
+    };
+  })
+    .filter(item => item.total && item.remaining > 0)
+    .sort((a, b) => b.pct - a.pct || a.remaining - b.remaining)[0];
+
+  if (stepTargets) {
+    objectives.push({
+      type: 'step',
+      eyebrow: 'Étape proche',
+      title: `Finir l'étape ${stepTargets.step}`,
+      detail: `${stepTargets.remaining} capture${stepTargets.remaining > 1 ? 's' : ''} restante${stepTargets.remaining > 1 ? 's' : ''}`,
+      action: 'Voir',
+      dataset: { step: stepTargets.step }
+    });
+  }
+
+  const sectors = new Map();
+  missingArchis.forEach(monster => {
+    const zones = getMonsterZones(monster.id);
+    const subzones = getMonsterSubzones(monster.id);
+    const zone = zones[0] || 'Zone inconnue';
+    const subzone = subzones[0] || '';
+    const key = `${zone}:::${subzone}`;
+    const current = sectors.get(key) || { zone, subzone, count: 0 };
+    current.count += 1;
+    sectors.set(key, current);
+  });
+  const bestSector = [...sectors.values()].sort((a, b) => b.count - a.count || a.zone.localeCompare(b.zone, 'fr'))[0];
+  if (bestSector) {
+    objectives.push({
+      type: 'sector',
+      eyebrow: 'Route de farm',
+      title: bestSector.subzone || bestSector.zone,
+      detail: `${bestSector.count} archi${bestSector.count > 1 ? 's' : ''} manquant${bestSector.count > 1 ? 's' : ''}`,
+      action: 'Filtrer',
+      dataset: { zone: bestSector.zone, subzone: bestSector.subzone }
+    });
+  }
+
+  const priceTargets = missingArchis
+    .map(monster => ({ monster, stat: state.priceStats?.get(monster.id) }))
+    .filter(item => item.stat?.avg)
+    .sort((a, b) => b.stat.avg - a.stat.avg)[0];
+  if (priceTargets) {
+    objectives.push({
+      type: 'price',
+      eyebrow: 'Opportunité',
+      title: priceTargets.monster.name,
+      detail: `${formatKamas(priceTargets.stat.avg)} moyen`,
+      action: 'Prix',
+      dataset: { monster: priceTargets.monster.id }
+    });
+  }
+
+  if (state.server) {
+    objectives.push({
+      type: 'market',
+      eyebrow: 'Marché',
+      title: 'Offres utiles',
+      detail: 'Afficher les offres liées à tes manquants',
+      action: 'Ouvrir',
+      dataset: { market: 'missing' }
+    });
+  }
+
+  return objectives.slice(0, 4);
+}
+
+function renderSmartObjectives() {
+  if (!smartObjectives) return;
+  if (state.currentTab !== 'list') {
+    smartObjectives.classList.add('hidden');
+    return;
+  }
+  const objectives = getSmartObjectives();
+  if (!objectives.length) {
+    smartObjectives.innerHTML = '';
+    smartObjectives.classList.add('hidden');
+    return;
+  }
+  smartObjectives.classList.remove('hidden');
+  smartObjectives.innerHTML = `
+    <div class="container smart-objectives__inner">
+      <div class="smart-objectives__title">
+        <span>Objectifs</span>
+        <strong>À faire maintenant</strong>
+      </div>
+      <div class="smart-objectives__list">
+        ${objectives.map(objective => `
+          <button class="smart-objective smart-objective--${objective.type}" type="button"
+            ${objective.dataset.step ? `data-step="${objective.dataset.step}"` : ''}
+            ${objective.dataset.zone ? `data-zone="${escapeHtml(objective.dataset.zone)}"` : ''}
+            ${objective.dataset.subzone ? `data-subzone="${escapeHtml(objective.dataset.subzone)}"` : ''}
+            ${objective.dataset.monster ? `data-monster="${objective.dataset.monster}"` : ''}
+            ${objective.dataset.market ? `data-market="${objective.dataset.market}"` : ''}>
+            <span>${escapeHtml(objective.eyebrow)}</span>
+            <strong>${escapeHtml(objective.title)}</strong>
+            <small>${escapeHtml(objective.detail)}</small>
+            <em>${escapeHtml(objective.action)}</em>
+          </button>
+        `).join('')}
+      </div>
+    </div>
+  `;
 }
 
 // Filter logic
@@ -1028,6 +1209,7 @@ function getFiltered() {
 
 // Render grid
 function render() {
+  renderSmartObjectives();
   const filtered = getFiltered();
   if (filtered.length === 0) {
     grid.innerHTML = '<div class="grid--empty"><p>Aucun résultat</p></div>';
@@ -1035,9 +1217,11 @@ function render() {
   }
   grid.innerHTML = filtered.map(m => {
     const priceStat = state.priceStats?.get(Number(m.id));
+    const zoneMeta = getMonsterZoneMeta(m.id);
     const primaryZone = getMonsterPrimaryZone(m.id);
     const primarySubzone = getMonsterPrimarySubzone(m.id);
     const locationLabel = primarySubzone ? `${primaryZone} · ${primarySubzone}` : primaryZone;
+    const sourceLabel = zoneMeta?.dofusdbId ? `DofusDB #${zoneMeta.dofusdbId}` : 'Donnée locale';
     return `
     <article class="card ${state.owned.has(m.id) ? 'owned' : ''} card--${m.type}" data-id="${m.id}">
       <div class="card__image-wrapper">
@@ -1059,6 +1243,7 @@ ${m.img ? `<img class="card__image" src="${m.img}" alt="${escapeHtml(m.name)}" o
         <h3 class="card__name" title="${escapeHtml(m.name)}">${escapeHtml(m.name)}</h3>
         <span class="card__step">Étape ${m.step}</span>
         <span class="card__zone" title="${escapeHtml(locationLabel)}">${escapeHtml(locationLabel)}</span>
+        <span class="card__source" title="Donnée de zone vérifiée">${escapeHtml(sourceLabel)}</span>
       </div>
     </article>
   `;

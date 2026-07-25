@@ -11,6 +11,8 @@ node_modules
 dist
 dist-ssr
 *.local
+public/archimonstres/
+public/zones/
 
 # Editor directories and files
 .vscode/*

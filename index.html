@@ -160,6 +160,8 @@
     </div>
   </section>
 
+  <section class="smart-objectives" id="smartObjectives" aria-label="Objectifs intelligents"></section>
+
   <div class="container">
     <div class="tabs">
       <button class="tab-btn active" data-tab="list" type="button">Monstres</button>
@@ -193,6 +195,10 @@
               <option value="have">Disponibles</option>
               <option value="want">Recherchées</option>
             </select>
+            <label class="filter-toggle">
+              <input type="checkbox" id="exchangeMissingOnly">
+              <span>Mes manquants</span>
+            </label>
             <select id="exchangeSort" class="filter-select">
               <option value="recent">Dernier actif</option>
               <option value="oldest">Plus anciennes</option>

@@ -346,6 +346,10 @@ export function getMonsterZones(monsterId) {
   return meta?.zones?.length ? meta.zones : meta?.subzones || [];
 }
 
+export function getMonsterZoneMeta(monsterId) {
+  return MONSTER_ZONE_META[Number(monsterId)] || null;
+}
+
 export function getMonsterSubzones(monsterId) {
   const meta = MONSTER_ZONE_META[Number(monsterId)];
   return meta?.subzones || [];
