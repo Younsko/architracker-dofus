@@ -7,6 +7,7 @@ import {
   Gauge,
   LogOut,
   Moon,
+  Plus,
   Sparkles,
   Sun,
   Upload,
@@ -47,6 +48,7 @@ const LUCIDE_ICONS = {
   Gauge,
   LogOut,
   Moon,
+  Plus,
   Sparkles,
   Sun,
   Upload,
@@ -332,6 +334,10 @@ function setupAuth() {
     priceHistory: document.getElementById('priceHistory'),
     priceForm: document.getElementById('priceForm'),
     priceMonster: document.getElementById('priceMonster'),
+    priceMonsterPicker: document.getElementById('priceMonsterPicker'),
+    priceMonsterButton: document.getElementById('priceMonsterButton'),
+    priceMonsterSearch: document.getElementById('priceMonsterSearch'),
+    priceMonsterList: document.getElementById('priceMonsterList'),
     priceServer: document.getElementById('priceServer'),
     priceAmount: document.getElementById('priceAmount'),
     priceNote: document.getElementById('priceNote'),
@@ -987,6 +993,11 @@ function render() {
 ${m.img ? `<img class="card__image" src="${m.img}" alt="${escapeHtml(m.name)}" onerror="this.src='/assets/placeholder.png'" loading="lazy">` : `<div class="card__image placeholder"><span>${escapeHtml(m.name.substring(0, 2).toUpperCase())}</span></div>`}
         <div class="card__type-badge">${escapeHtml(m.type.toUpperCase())}</div>
         ${priceStat ? `<div class="card__price-badge" title="Prix moyen communautaire"><span class="kamas-icon" aria-hidden="true">k</span>${formatKamas(priceStat.avg)}</div>` : ''}
+        ${m.type === 'archi' ? `
+          <button class="card__price-action" type="button" data-monster-id="${m.id}" aria-label="Ajouter un prix moyen pour ${escapeHtml(m.name)}" title="Ajouter un prix moyen">
+            <i data-lucide="plus" aria-hidden="true"></i>
+          </button>
+        ` : ''}
       </div>
       <div class="card__check">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
@@ -1001,6 +1012,22 @@ ${m.img ? `<img class="card__image" src="${m.img}" alt="${escapeHtml(m.name)}" o
     </article>
   `;
   }).join('');
+
+  createIcons({
+    icons: LUCIDE_ICONS,
+    attrs: {
+      'stroke-width': 2.25,
+      width: 18,
+      height: 18
+    }
+  });
+
+  grid.querySelectorAll('.card__price-action').forEach(button => {
+    button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      openPriceFormForMonster(Number(button.dataset.monsterId));
+    });
+  });
 
   grid.querySelectorAll('.card').forEach(card => {
     card.addEventListener('click', () => {
@@ -1017,6 +1044,13 @@ ${m.img ? `<img class="card__image" src="${m.img}" alt="${escapeHtml(m.name)}" o
       if (state.user) pushToCloud(state.user, state.owned, VALID_MONSTER_IDS);
     });
   });
+}
+
+function openPriceFormForMonster(monsterId) {
+  switchTab('activity');
+  window.setTimeout(() => {
+    activityComp?.openPriceForm?.(monsterId);
+  }, 40);
 }
 
 // Auth and Exchange rendering logic moved to components

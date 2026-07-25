@@ -225,7 +225,7 @@
             <h2>Opportunités à capturer</h2>
           </div>
           <div class="activity__filters">
-            <input type="text" id="activitySearch" class="search__input market-search" placeholder="Archi ou zone...">
+            <input type="text" id="activitySearch" class="search__input market-search" placeholder="Rechercher un archi...">
             <select id="activityZone" class="filter-select">
               <option value="all">Toutes les zones</option>
             </select>
@@ -245,6 +245,16 @@
           <h3>Ajouter un prix moyen</h3>
           <label>
             Archimonstre
+            <div class="monster-picker" id="priceMonsterPicker">
+              <button class="monster-picker__button" id="priceMonsterButton" type="button">
+                <span class="monster-picker__thumb" aria-hidden="true"></span>
+                <span class="monster-picker__label">Choisir un archimonstre</span>
+              </button>
+              <div class="monster-picker__panel" id="priceMonsterPanel">
+                <input type="text" id="priceMonsterSearch" class="search__input monster-picker__search" placeholder="Rechercher un archi...">
+                <div class="monster-picker__list" id="priceMonsterList"></div>
+              </div>
+            </div>
             <select id="priceMonster" class="filter-select" required></select>
           </label>
           <label>
