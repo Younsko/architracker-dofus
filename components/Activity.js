@@ -170,15 +170,19 @@ export function setupActivityComponent(state, elements, allMonsters, servers) {
 
         opportunityList.innerHTML = items.map(({ monster, stat, primaryZone }) => `
             <article class="opportunity-card" data-monster-id="${monster.id}">
-                <img src="${monster.img}" alt="${escapeHtml(monster.name)}" loading="lazy" decoding="async">
+                <div class="opportunity-card__media">
+                    <img src="${monster.img}" alt="${escapeHtml(monster.name)}" loading="lazy" decoding="async">
+                </div>
                 <div class="opportunity-card__body">
-                    <div>
+                    <div class="opportunity-card__main">
                         <strong>${escapeHtml(monster.name)}</strong>
-                        <span>${escapeHtml(primaryZone)} - Étape ${monster.step}</span>
+                        <span>${escapeHtml(primaryZone)}</span>
+                        <small>Étape ${monster.step}</small>
                     </div>
                     <div class="opportunity-card__prices">
-                        <b>${formatKamas(stat.avg)}</b>
-                        <small>${stat.count} relevé${stat.count > 1 ? 's' : ''} · min ${formatKamas(stat.min)}</small>
+                        <b><span class="kamas-icon" aria-hidden="true">k</span>${formatKamas(stat.avg)}</b>
+                        <small>${stat.count} relevé${stat.count > 1 ? 's' : ''}</small>
+                        <small>min ${formatKamas(stat.min)}</small>
                     </div>
                 </div>
             </article>
@@ -208,7 +212,7 @@ export function setupActivityComponent(state, elements, allMonsters, servers) {
                         ${row.note ? `<small>${escapeHtml(row.note)}</small>` : ''}
                     </div>
                     <div class="price-row__side">
-                        <b>${formatKamas(row.price_kamas)}</b>
+                        <b><span class="kamas-icon" aria-hidden="true">k</span>${formatKamas(row.price_kamas)}</b>
                         ${row.server ? renderServerBadge(row.server, { compact: true }) : '<small>Tous serveurs</small>'}
                     </div>
                 </article>

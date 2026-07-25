@@ -986,7 +986,7 @@ function render() {
       <div class="card__image-wrapper">
 ${m.img ? `<img class="card__image" src="${m.img}" alt="${escapeHtml(m.name)}" onerror="this.src='/assets/placeholder.png'" loading="lazy">` : `<div class="card__image placeholder"><span>${escapeHtml(m.name.substring(0, 2).toUpperCase())}</span></div>`}
         <div class="card__type-badge">${escapeHtml(m.type.toUpperCase())}</div>
-        ${priceStat ? `<div class="card__price-badge">${formatKamas(priceStat.avg)}</div>` : ''}
+        ${priceStat ? `<div class="card__price-badge" title="Prix moyen communautaire"><span class="kamas-icon" aria-hidden="true">k</span>${formatKamas(priceStat.avg)}</div>` : ''}
       </div>
       <div class="card__check">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">

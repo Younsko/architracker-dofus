@@ -670,19 +670,24 @@ html[data-theme="light"] .header {
 .card__price-badge {
     position: absolute;
     left: var(--spacing-sm);
-    bottom: var(--spacing-sm);
+    top: var(--spacing-sm);
     max-width: calc(100% - var(--spacing-md));
-    padding: 4px 7px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 8px 5px 5px;
     border: 1px solid rgba(255, 255, 255, 0.18);
     border-radius: var(--radius-md);
-    background: rgba(8, 8, 13, 0.72);
-    color: #f5d37b;
+    background: linear-gradient(135deg, rgba(246, 199, 92, 0.96), rgba(153, 94, 24, 0.94));
+    color: #1b1208;
     font-size: 10px;
     font-weight: var(--font-weight-bold);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     backdrop-filter: blur(10px);
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
+    z-index: 3;
 }
 
 /* ===========================================
@@ -1908,6 +1913,26 @@ html.performance-mode .quest-step[data-step]:hover {
 .empty-state-action { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: 2rem; }
 .empty-state-action .empty-msg { margin: 0; }
 
+.kamas-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+    border: 1px solid rgba(82, 48, 8, 0.46);
+    border-radius: var(--radius-full);
+    background:
+        radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.75) 0 12%, transparent 13%),
+        linear-gradient(145deg, #ffe27b, #d59525 58%, #8f5418);
+    color: #4b2b07;
+    font-size: 10px;
+    font-weight: var(--font-weight-bold);
+    line-height: 1;
+    text-transform: uppercase;
+    box-shadow: inset 0 -2px 3px rgba(82, 48, 8, 0.34), 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
 /* ===========================================
    ACTIVITY / PRICES
    =========================================== */
@@ -2017,7 +2042,7 @@ html.performance-mode .quest-step[data-step]:hover {
 }
 
 .opportunity-list {
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
 }
 
 .opportunity-card,
@@ -2029,12 +2054,43 @@ html.performance-mode .quest-step[data-step]:hover {
 }
 
 .opportunity-card {
-    display: flex;
-    gap: var(--spacing-sm);
-    padding: var(--spacing-sm);
+    position: relative;
+    display: grid;
+    grid-template-columns: 74px minmax(0, 1fr);
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+    overflow: hidden;
+    transition: transform var(--transition-fast), border-color var(--transition-fast), background var(--transition-fast);
 }
 
-.opportunity-card img,
+.opportunity-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 16% 20%, var(--color-accent-primary-dim), transparent 34%);
+    opacity: 0.72;
+    pointer-events: none;
+}
+
+.opportunity-card:hover {
+    border-color: var(--color-border-accent);
+    background: var(--color-bg-elevated);
+    transform: translateY(-2px);
+}
+
+.opportunity-card__media {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 74px;
+    height: 74px;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    background: linear-gradient(145deg, var(--color-bg-secondary), var(--color-bg-card));
+}
+
+.opportunity-card__media img,
 .price-row img,
 .price-row__image {
     flex: 0 0 54px;
@@ -2046,24 +2102,45 @@ html.performance-mode .quest-step[data-step]:hover {
 }
 
 .opportunity-card__body {
+    position: relative;
+    z-index: 1;
     min-width: 0;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--spacing-sm);
-    align-items: center;
+    align-items: stretch;
     width: 100%;
 }
 
-.opportunity-card__body strong,
+.opportunity-card__main {
+    min-width: 0;
+    display: grid;
+    gap: 4px;
+}
+
+.opportunity-card__main strong,
 .price-row__main strong {
     display: block;
-    overflow: hidden;
     color: var(--color-text-primary);
+}
+
+.opportunity-card__main strong {
+    display: -webkit-box;
+    overflow: hidden;
+    min-height: 2.45em;
+    line-height: 1.18;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.price-row__main strong {
+    overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.opportunity-card__body span,
+.opportunity-card__main span,
+.opportunity-card__main small,
 .price-row__main span,
 .price-row__main small,
 .price-row__side small {
@@ -2072,15 +2149,40 @@ html.performance-mode .quest-step[data-step]:hover {
 }
 
 .opportunity-card__prices {
-    display: grid;
-    gap: 3px;
-    justify-items: end;
-    text-align: right;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
 }
 
 .opportunity-card__prices b,
 .price-row__side b {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     color: var(--color-accent-primary);
+    white-space: nowrap;
+}
+
+.opportunity-card__prices b {
+    padding: 6px 10px 6px 6px;
+    border: 1px solid rgba(246, 199, 92, 0.34);
+    border-radius: var(--radius-full);
+    background: rgba(246, 199, 92, 0.1);
+    color: #f5d37b;
+}
+
+html[data-theme="light"] .opportunity-card__prices b {
+    background: rgba(184, 118, 28, 0.12);
+    color: #7a4d18;
+}
+
+.opportunity-card__prices small {
+    padding: 4px 7px;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-full);
+    color: var(--color-text-muted);
+    font-size: 10px;
     white-space: nowrap;
 }
 
@@ -2171,16 +2273,20 @@ html.performance-mode .quest-step[data-step]:hover {
         grid-template-columns: 1fr;
     }
 
-    .opportunity-card__body,
     .price-row {
         grid-template-columns: 1fr;
     }
 
     .opportunity-card {
-        align-items: flex-start;
+        grid-template-columns: 62px minmax(0, 1fr);
+        gap: var(--spacing-sm);
     }
 
-    .opportunity-card__prices,
+    .opportunity-card__media {
+        width: 62px;
+        height: 62px;
+    }
+
     .price-row__side {
         justify-items: start;
         text-align: left;
