@@ -1,4 +1,4 @@
-import { createMonsterPriceEstimate, fetchMonsterPriceEstimates, buildPriceStats, formatKamas, isMissingPriceTable } from '../data/marketPrices.js';
+import { createMonsterPriceEstimate, deleteMonsterPriceEstimate, fetchMonsterPriceEstimates, buildPriceStats, formatKamas, isMissingPriceTable } from '../data/marketPrices.js';
 import { getAvailableMonsterZones, getMonsterPrimaryZone, getMonsterZones } from '../data/monsterZones.js';
 import { renderServerBadge } from '../data/serverMeta.js';
 
@@ -20,6 +20,27 @@ function formatDate(value) {
         hour: '2-digit',
         minute: '2-digit'
     }).format(new Date(value));
+}
+
+function getActivityLabel(value) {
+    if (!value) return 'Date inconnue';
+    const createdAt = new Date(value).getTime();
+    const diffMs = Date.now() - createdAt;
+    const diffHours = Math.max(0, Math.floor(diffMs / 36e5));
+    const diffDays = Math.floor(diffHours / 24);
+    if (diffHours < 1) return 'À l’instant';
+    if (diffHours < 24) return `Il y a ${diffHours} h`;
+    if (diffDays === 1) return 'Hier';
+    if (diffDays < 30) return `Il y a ${diffDays} j`;
+    return formatDate(value);
+}
+
+function getActivityTone(value) {
+    if (!value) return 'old';
+    const diffDays = Math.floor((Date.now() - new Date(value).getTime()) / 864e5);
+    if (diffDays <= 2) return 'fresh';
+    if (diffDays <= 14) return 'active';
+    return 'old';
 }
 
 export function setupActivityComponent(state, elements, allMonsters, servers) {
@@ -178,6 +199,7 @@ export function setupActivityComponent(state, elements, allMonsters, servers) {
                         <strong>${escapeHtml(monster.name)}</strong>
                         <span>${escapeHtml(primaryZone)}</span>
                         <small>Étape ${monster.step}</small>
+                        <em class="activity-pill activity-pill--${getActivityTone(stat.latest?.created_at)}">${escapeHtml(getActivityLabel(stat.latest?.created_at))}</em>
                     </div>
                     <div class="opportunity-card__prices">
                         <b><span class="kamas-icon" aria-hidden="true">k</span>${formatKamas(stat.avg)}</b>
@@ -203,21 +225,48 @@ export function setupActivityComponent(state, elements, allMonsters, servers) {
 
         priceHistory.innerHTML = rows.map(row => {
             const monster = getMonster(row.monster_id);
+            const isOwner = state.user?.id && row.user_id === state.user.id;
+            const activityTone = getActivityTone(row.created_at);
             return `
-                <article class="price-row">
+                <article class="price-row" data-price-id="${row.id}">
                     ${monster?.img ? `<img src="${monster.img}" alt="${escapeHtml(monster.name)}" loading="lazy" decoding="async">` : '<span class="price-row__image"></span>'}
                     <div class="price-row__main">
                         <strong>${escapeHtml(monster?.name || 'Monstre inconnu')}</strong>
-                        <span>${escapeHtml(row.author_name || 'Joueur')} · ${formatDate(row.created_at)}</span>
+                        <div class="price-row__meta">
+                            <span>${escapeHtml(row.author_name || 'Joueur')}</span>
+                            <span class="activity-pill activity-pill--${activityTone}">${escapeHtml(getActivityLabel(row.created_at))}</span>
+                        </div>
                         ${row.note ? `<small>${escapeHtml(row.note)}</small>` : ''}
                     </div>
                     <div class="price-row__side">
                         <b><span class="kamas-icon" aria-hidden="true">k</span>${formatKamas(row.price_kamas)}</b>
                         ${row.server ? renderServerBadge(row.server, { compact: true }) : '<small>Tous serveurs</small>'}
+                        ${isOwner ? `<button class="price-delete" type="button" data-id="${row.id}" title="Supprimer ce prix">Supprimer</button>` : ''}
                     </div>
                 </article>
             `;
         }).join('');
+
+        priceHistory.querySelectorAll('.price-delete').forEach(button => {
+            button.addEventListener('click', () => deletePrice(button.dataset.id));
+        });
+    }
+
+    async function deletePrice(priceId) {
+        if (!state.user || !priceId) return;
+        if (!window.confirm('Supprimer ce prix de l’historique ?')) return;
+        isLoading = true;
+        renderFormState();
+        try {
+            await deleteMonsterPriceEstimate(priceId, state.user.id);
+            setStatus('Prix supprimé.', 'ok');
+            await refreshPrices();
+        } catch (error) {
+            setStatus(error.message || 'Impossible de supprimer ce prix.', 'error');
+        } finally {
+            isLoading = false;
+            renderFormState();
+        }
     }
 
     function renderFormState() {

@@ -2116,6 +2116,7 @@ html.performance-mode .quest-step[data-step]:hover {
     min-width: 0;
     display: grid;
     gap: 4px;
+    align-content: start;
 }
 
 .opportunity-card__main strong,
@@ -2146,6 +2147,10 @@ html.performance-mode .quest-step[data-step]:hover {
 .price-row__side small {
     color: var(--color-text-muted);
     font-size: var(--font-size-xs);
+}
+
+.opportunity-card__main .activity-pill {
+    margin-top: 3px;
 }
 
 .opportunity-card__prices {
@@ -2232,16 +2237,31 @@ html[data-theme="light"] .opportunity-card__prices b {
 
 .price-row {
     display: grid;
-    grid-template-columns: 54px minmax(0, 1fr) auto;
+    grid-template-columns: 58px minmax(0, 1fr) auto;
     gap: var(--spacing-sm);
     align-items: center;
-    padding: var(--spacing-sm);
+    padding: var(--spacing-md);
+    transition: border-color var(--transition-fast), background var(--transition-fast), transform var(--transition-fast);
+}
+
+.price-row:hover {
+    border-color: var(--color-border-accent);
+    background: var(--color-bg-elevated);
+    transform: translateY(-1px);
 }
 
 .price-row__main {
     min-width: 0;
     display: grid;
-    gap: 4px;
+    gap: 6px;
+}
+
+.price-row__meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
 }
 
 .price-row__side {
@@ -2249,6 +2269,59 @@ html[data-theme="light"] .opportunity-card__prices b {
     display: grid;
     justify-items: end;
     gap: 6px;
+}
+
+.activity-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    width: fit-content;
+    padding: 4px 8px;
+    border-radius: var(--radius-full);
+    border: 1px solid var(--color-border-subtle);
+    background: var(--color-bg-card);
+    font-size: 10px;
+    font-weight: var(--font-weight-bold);
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.activity-pill::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: var(--radius-full);
+    background: currentColor;
+    box-shadow: 0 0 10px currentColor;
+}
+
+.activity-pill--fresh,
+.activity-pill--active {
+    border-color: rgba(34, 197, 94, 0.34);
+    background: rgba(34, 197, 94, 0.1);
+    color: #22c55e;
+}
+
+.activity-pill--old {
+    color: var(--color-text-muted);
+}
+
+.price-delete {
+    width: fit-content;
+    justify-self: end;
+    padding: 4px 8px;
+    border: 1px solid rgba(239, 68, 68, 0.24);
+    border-radius: var(--radius-full);
+    background: rgba(239, 68, 68, 0.08);
+    color: #ef4444;
+    font-size: 10px;
+    font-weight: var(--font-weight-bold);
+    text-transform: uppercase;
+}
+
+.price-delete:hover {
+    border-color: #ef4444;
+    background: rgba(239, 68, 68, 0.16);
 }
 
 @media (max-width: 980px) {
@@ -2290,6 +2363,10 @@ html[data-theme="light"] .opportunity-card__prices b {
     .price-row__side {
         justify-items: start;
         text-align: left;
+    }
+
+    .price-delete {
+        justify-self: start;
     }
 }
 

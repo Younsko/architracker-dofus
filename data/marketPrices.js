@@ -40,6 +40,16 @@ export async function createMonsterPriceEstimate(payload) {
     return data;
 }
 
+export async function deleteMonsterPriceEstimate(priceId, userId) {
+    const { error } = await supabase
+        .from('monster_price_estimates')
+        .delete()
+        .eq('id', priceId)
+        .eq('user_id', userId);
+
+    if (error) throw error;
+}
+
 export function buildPriceStats(estimates = [], options = {}) {
     const server = options.server || '';
     const byMonster = new Map();

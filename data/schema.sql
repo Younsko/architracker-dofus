@@ -138,7 +138,11 @@ create policy "Users can insert their own monster price estimates."
   on monster_price_estimates for insert
   with check (auth.uid() = user_id);
 
+create policy "Users can delete their own monster price estimates."
+  on monster_price_estimates for delete
+  using (auth.uid() = user_id);
+
 revoke all on monster_price_estimates from anon, authenticated;
 grant select on monster_price_estimates to anon, authenticated;
-grant insert on monster_price_estimates to authenticated;
+grant insert, delete on monster_price_estimates to authenticated;
 grant usage, select on sequence monster_price_estimates_id_seq to authenticated;
