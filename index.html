@@ -141,6 +141,10 @@
           <option value="archi">Archimonstre</option>
         </select>
 
+        <select class="filter-select" id="filterZone" aria-label="Filtrer par zone">
+          <option value="all">Toutes les zones</option>
+        </select>
+
         <div class="status-pills" id="statusPills">
           <button class="status-pill active" data-status="all" type="button">Tous</button>
           <button class="status-pill" data-status="owned" type="button">Possédés</button>
@@ -156,6 +160,7 @@
     <div class="tabs">
       <button class="tab-btn active" data-tab="list" type="button">Monstres</button>
       <button class="tab-btn" data-tab="exchange" type="button">Marché</button>
+      <button class="tab-btn" data-tab="activity" type="button">Activité</button>
       <button class="tab-btn hidden" data-tab="profile" id="profileTab" type="button">Profil</button>
       <button class="tab-btn hidden" data-tab="admin" id="adminTab" type="button">Admin</button>
     </div>
@@ -208,6 +213,61 @@
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="activity hidden" id="activityView">
+    <div class="container activity__grid">
+      <div class="activity__main">
+        <div class="activity__header">
+          <div>
+            <p class="activity__eyebrow">Prix communautaires</p>
+            <h2>Opportunités à capturer</h2>
+          </div>
+          <div class="activity__filters">
+            <input type="text" id="activitySearch" class="search__input market-search" placeholder="Archi ou zone...">
+            <select id="activityZone" class="filter-select">
+              <option value="all">Toutes les zones</option>
+            </select>
+            <select id="activitySort" class="filter-select">
+              <option value="price">Meilleur prix</option>
+              <option value="recent">Dernier relevé</option>
+              <option value="name">Nom</option>
+            </select>
+          </div>
+        </div>
+        <div class="activity__stats" id="activityStats"></div>
+        <div class="opportunity-list" id="opportunityList"></div>
+      </div>
+
+      <aside class="activity__side">
+        <form class="price-form" id="priceForm">
+          <h3>Ajouter un prix moyen</h3>
+          <label>
+            Archimonstre
+            <select id="priceMonster" class="filter-select" required></select>
+          </label>
+          <label>
+            Serveur
+            <select id="priceServer" class="filter-select"></select>
+          </label>
+          <label>
+            Prix moyen en kamas
+            <input type="number" id="priceAmount" class="search__input" min="1" step="1" placeholder="Ex: 250000" required>
+          </label>
+          <label>
+            Note
+            <input type="text" id="priceNote" class="search__input" maxlength="180" placeholder="HDV, canal commerce, estimation...">
+          </label>
+          <button type="submit" class="btn btn--primary">Publier le prix</button>
+          <p class="price-form__status" id="priceStatus" aria-live="polite"></p>
+        </form>
+
+        <div class="price-history">
+          <h3>Historique public</h3>
+          <div id="priceHistory" class="price-history__list"></div>
+        </div>
+      </aside>
     </div>
   </section>
 

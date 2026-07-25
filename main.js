@@ -31,8 +31,11 @@ import { setupAuthComponent } from './components/Auth.js';
 import { setupExchangeComponent } from './components/Exchange.js';
 import { isAdminUser, setupAdminComponent } from './components/Admin.js';
 import { setupProfileComponent } from './components/Profile.js';
+import { setupActivityComponent } from './components/Activity.js';
 import { getServerGroup, renderServerCard, SERVER_GROUPS } from './data/serverMeta.js';
 import { getProfile } from './data/profile.js';
+import { formatKamas } from './data/marketPrices.js';
+import { getAvailableMonsterZones, getMonsterPrimaryZone, getMonsterZones } from './data/monsterZones.js';
 
 // Consolidate all monsters for tracking
 const ALL_MONSTERS = [...(ALL_DATA || [])];
@@ -68,6 +71,7 @@ let state = {
   search: '',
   status: 'all',
   type: 'all',
+  zone: 'all',
   selectedStep: null,
 
   currentTab: 'list',
@@ -105,12 +109,14 @@ const btnPerformance = document.getElementById('btnPerformance');
 const authModal = document.getElementById('authModal');
 const authClose = document.getElementById('authClose');
 const filterType = document.getElementById('filterType');
+const filterZone = document.getElementById('filterZone');
 
 const serverSelect = document.getElementById('serverSelect');
 const serverCards = document.getElementById('serverCards');
 const tabButtons = document.querySelectorAll('.tab-btn');
 const listView = document.getElementById('listView');
 const exchangeView = document.getElementById('exchangeView');
+const activityView = document.getElementById('activityView');
 const profileView = document.getElementById('profileView');
 const adminView = document.getElementById('adminView');
 const adminTab = document.getElementById('adminTab');
@@ -132,6 +138,7 @@ const guidePrev = document.getElementById('guidePrev');
 const guideNext = document.getElementById('guideNext');
 
 let authComp, exchangeComp, profileComp, adminComp;
+let activityComp;
 let currentGuideStep = 0;
 let guideResizeHandler = null;
 let activeGuideSteps = [];
@@ -141,6 +148,15 @@ function focusMarketList() {
   window.setTimeout(() => {
     globalOffersEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, 80);
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 const PUBLIC_GUIDE_STEPS = [
@@ -309,6 +325,23 @@ function setupAuth() {
     btnRefreshAdmin: document.getElementById('btnRefreshAdmin')
   }, ALL_MONSTERS);
 
+  activityComp = setupActivityComponent(state, {
+    activityView,
+    activityStats: document.getElementById('activityStats'),
+    opportunityList: document.getElementById('opportunityList'),
+    priceHistory: document.getElementById('priceHistory'),
+    priceForm: document.getElementById('priceForm'),
+    priceMonster: document.getElementById('priceMonster'),
+    priceServer: document.getElementById('priceServer'),
+    priceAmount: document.getElementById('priceAmount'),
+    priceNote: document.getElementById('priceNote'),
+    priceStatus: document.getElementById('priceStatus'),
+    activitySearch: document.getElementById('activitySearch'),
+    activityZone: document.getElementById('activityZone'),
+    activitySort: document.getElementById('activitySort')
+  }, ALL_MONSTERS, SERVERS);
+  activityComp.refreshPrices();
+
   serverSelect.addEventListener('change', (e) => {
     state.server = e.target.value;
     localStorage.setItem('dofus_server', state.server);
@@ -317,6 +350,7 @@ function setupAuth() {
       exchangeComp.renderExchange();
       focusMarketList();
     }
+    if (state.currentTab === 'activity') activityComp.renderActivity();
     if (state.currentTab === 'profile') profileComp.renderPublicProfiles();
   });
 
@@ -362,6 +396,7 @@ function setupAuth() {
     }
     authComp.renderAuthForms();
     if (state.currentTab === 'exchange') exchangeComp.renderExchange();
+    if (state.currentTab === 'activity') activityComp.renderActivity();
     if (state.currentTab === 'profile') profileComp.renderProfile();
     if (state.currentTab === 'admin') adminComp.renderAdmin();
     renderWelcomePanel();
@@ -484,6 +519,12 @@ function populateFilters() {
     serverSelect.innerHTML = '<option value="">Sélectionner un serveur</option>' +
       SERVERS.map(s => `<option value="${s}" ${state.server === s ? 'selected' : ''}>${s}</option>`).join('');
   }
+  if (filterZone) {
+    const zones = getAvailableMonsterZones(ALL_MONSTERS.filter(monster => monster.type === 'archi'));
+    filterZone.innerHTML = '<option value="all">Toutes les zones</option>' +
+      zones.map(zone => `<option value="${zone}" ${state.zone === zone ? 'selected' : ''}>${zone}</option>`).join('') +
+      `<option value="unknown" ${state.zone === 'unknown' ? 'selected' : ''}>Zone inconnue</option>`;
+  }
   renderServerCards();
 }
 
@@ -568,6 +609,12 @@ function bindEvents() {
     render();
   });
 
+  filterZone?.addEventListener('change', (e) => {
+    state.zone = e.target.value;
+    switchTab('list');
+    render();
+  });
+
 
 
   questStepsEl.addEventListener('click', (e) => {
@@ -596,6 +643,7 @@ function bindEvents() {
       exchangeComp.renderExchange();
       focusMarketList();
     }
+    if (state.currentTab === 'activity') activityComp.renderActivity();
     if (state.currentTab === 'profile') profileComp.renderPublicProfiles();
   });
 
@@ -631,6 +679,10 @@ function bindEvents() {
   });
 
   window.addEventListener('architracker:missions-changed', refreshAfterMissionChange);
+  window.addEventListener('architracker:prices-changed', () => {
+    render();
+    if (state.currentTab === 'activity') activityComp.renderActivity();
+  });
 
   // Export/Import
   btnExport.addEventListener('click', () => {
@@ -894,10 +946,12 @@ function switchTab(tabName) {
 
   listView.classList.toggle('hidden', tabName !== 'list');
   exchangeView.classList.toggle('hidden', tabName !== 'exchange');
+  activityView.classList.toggle('hidden', tabName !== 'activity');
   profileView.classList.toggle('hidden', tabName !== 'profile');
   adminView.classList.toggle('hidden', tabName !== 'admin');
 
   if (tabName === 'exchange') exchangeComp.renderExchange();
+  if (tabName === 'activity') activityComp.renderActivity();
   if (tabName === 'profile') profileComp.renderProfile();
   if (tabName === 'admin') adminComp.renderAdmin();
 }
@@ -907,6 +961,8 @@ function getFiltered() {
   return ALL_MONSTERS.filter(m => {
     if (state.selectedStep && m.step !== state.selectedStep) return false;
     if (state.type !== 'all' && m.type !== state.type) return false;
+    if (state.zone === 'unknown' && getMonsterZones(m.id).length) return false;
+    if (state.zone && state.zone !== 'all' && state.zone !== 'unknown' && !getMonsterZones(m.id).includes(state.zone)) return false;
     if (state.search && !m.name.toLowerCase().includes(state.search)) return false;
     const isOwned = state.owned.has(m.id);
     if (state.status === 'owned' && !isOwned) return false;
@@ -922,11 +978,15 @@ function render() {
     grid.innerHTML = '<div class="grid--empty"><p>Aucun résultat</p></div>';
     return;
   }
-  grid.innerHTML = filtered.map(m => `
+  grid.innerHTML = filtered.map(m => {
+    const priceStat = state.priceStats?.get(Number(m.id));
+    const primaryZone = getMonsterPrimaryZone(m.id);
+    return `
     <article class="card ${state.owned.has(m.id) ? 'owned' : ''} card--${m.type}" data-id="${m.id}">
       <div class="card__image-wrapper">
-${m.img ? `<img class="card__image" src="${m.img}" alt="${m.name}" onerror="this.src='/assets/placeholder.png'" loading="lazy">` : `<div class="card__image placeholder"><span>${m.name.substring(0, 2).toUpperCase()}</span></div>`}
-        <div class="card__type-badge">${m.type.toUpperCase()}</div>
+${m.img ? `<img class="card__image" src="${m.img}" alt="${escapeHtml(m.name)}" onerror="this.src='/assets/placeholder.png'" loading="lazy">` : `<div class="card__image placeholder"><span>${escapeHtml(m.name.substring(0, 2).toUpperCase())}</span></div>`}
+        <div class="card__type-badge">${escapeHtml(m.type.toUpperCase())}</div>
+        ${priceStat ? `<div class="card__price-badge">${formatKamas(priceStat.avg)}</div>` : ''}
       </div>
       <div class="card__check">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
@@ -934,11 +994,13 @@ ${m.img ? `<img class="card__image" src="${m.img}" alt="${m.name}" onerror="this
         </svg>
       </div>
       <div class="card__content">
-        <h3 class="card__name" title="${m.name}">${m.name}</h3>
+        <h3 class="card__name" title="${escapeHtml(m.name)}">${escapeHtml(m.name)}</h3>
         <span class="card__step">Étape ${m.step}</span>
+        <span class="card__zone">${escapeHtml(primaryZone)}</span>
       </div>
     </article>
-  `).join('');
+  `;
+  }).join('');
 
   grid.querySelectorAll('.card').forEach(card => {
     card.addEventListener('click', () => {

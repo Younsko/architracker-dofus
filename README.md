@@ -26,6 +26,7 @@ Après restauration de la base, lancer dans le SQL Editor :
 - `data/missions.sql` pour activer plusieurs missions Ocre par compte.
 - `data/trades_profile_upgrade.sql` pour les contacts structurés, l'expiration des offres et les stats marché.
 - `data/security_hardening.sql` pour supprimer la view publique `profile_cards`, forcer la RLS et resserrer les accès API.
+- `data/monster_prices.sql` pour activer les prix moyens publics, l'historique daté et les opportunités à capturer.
 
 ## Images
 
