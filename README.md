@@ -1,51 +1,37 @@
-# ArchiTracker
+<div align="center">
 
-**[architracker.netlify.app](https://architracker.netlify.app)**
+# ArchiTracker Dofus — Suivi Collaboratif & Quête Ocre
 
-Tracker pour suivre votre progression sur la quête **L'Éternelle Moisson** vers le **Dofus Ocre**.
+**Application web de suivi collaboratif · [architracker.netlify.app](https://architracker.netlify.app)**
 
-## A propos
+[![Live App](https://img.shields.io/badge/Live-architracker.netlify.app-e5b869?style=for-the-badge)](https://architracker.netlify.app)
+[![Stack](https://img.shields.io/badge/Supabase-Netlify-34d399?style=for-the-badge)](#)
 
-ArchiTracker permet de cocher les captures necessaires a l'obtention du Dofus Ocre. La progression est sauvegardee automatiquement dans votre navigateur et peut etre synchronisee avec un compte.
+</div>
 
-## Fonctionnalites
+---
 
-- **338 captures** dans l'ordre officiel de la quete Ocre 3.5 : boss, archimonstres, puis Kralamoure.
-- **Filtrage par etape** : cliquez sur un numero pour voir les captures de l'etape.
-- **Recherche** par nom.
-- **Marche / echanges** par serveur.
-- **Contacts structures** pour les echanges : Discord, pseudo jeu, mail ou autre.
-- **Offres actives** avec expiration et masquage local.
-- **Onboarding visuel** avec guide pas-a-pas et profil personnalisable.
-- **Sauvegarde automatique** locale et cloud.
+## Aperçu de l'application
 
-## Migrations Supabase utiles
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/architracker-demo.gif" alt="Démo live ArchiTracker" width="100%" />
+      <br />
+      <strong>Démo live :</strong> Suivi collaboratif des archimonstres, authentification Supabase RLS et mise à jour en temps réel.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/github-profile-card.svg" alt="Profil GitHub Younsko" width="100%" />
+      <br />
+      <strong>Développé par Younsko :</strong> Projets IT Ops, automatisation et applications web déployées sur Netlify.
+    </td>
+  </tr>
+</table>
 
-Après restauration de la base, lancer dans le SQL Editor :
+---
 
-- `data/missions.sql` pour activer plusieurs missions Ocre par compte.
-- `data/trades_profile_upgrade.sql` pour les contacts structurés, l'expiration des offres et les stats marché.
-- `data/security_hardening.sql` pour supprimer la view publique `profile_cards`, forcer la RLS et resserrer les accès API.
-- `data/monster_prices.sql` pour activer les prix moyens publics, l'historique daté et les opportunités à capturer.
+## Profil GitHub
 
-## Images
-
-Les images des monstres sont stockees dans le depot sous `public/assets/monsters/` et servies localement via `/assets/monsters/{id}.png`.
-
-Le script `scripts/fetch_images.js` sert uniquement a rapatrier en local d'eventuelles nouvelles images distantes ajoutees dans les fichiers de donnees.
-
-## Sources des donnees
-
-La liste de la quete Ocre 3.5 a ete verifiee avec Dofus pour les Noobs et DofusDB. Les visuels restent des assets du jeu Dofus.
-
-## Technologies
-
-- Vite + Vanilla JS
-- Supabase
-- Netlify
-- CSS custom
-
-## Credits
-
-- **Ankama** - Dofus, les monstres, les archimonstres et la quete de l'Ocre.
-- **DofusDB** - source initiale de reference pour les visuels.
+<a href="https://github.com/Younsko">
+  <img src="docs/github-profile-card.svg" alt="Younsko GitHub Profile" width="100%" />
+</a>
